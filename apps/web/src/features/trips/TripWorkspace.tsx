@@ -1,5 +1,6 @@
 import { emptyTravelerProfile } from "@traveler/api/trips/model";
 import { useTravelerTripQuery } from "@traveler/api/trips/queries";
+import { TripLogo } from "@traveler/components/TripLogo";
 import { eyebrowStyles, Stack } from "@traveler/components/ui";
 import { roleLabel } from "@traveler/lib/trip-format";
 import type { TripRole } from "@traveler/types/profile";
@@ -24,10 +25,12 @@ const RoomConsentAlert = lazy(() =>
 
 export function TripWorkspace({
   tripId,
+  logoVersion,
   role,
   userId,
 }: {
   tripId: string;
+  logoVersion: string | null | undefined;
   role: TripRole;
   userId: string;
 }) {
@@ -51,6 +54,7 @@ export function TripWorkspace({
     <Stack gap="xl">
       <header className="flex items-start justify-between gap-4 max-[420px]:flex-col">
         <div className="grid gap-1">
+          <TripLogo tripId={tripId} logoVersion={logoVersion} />
           <p className={eyebrowStyles()}>{data.trip.name}</p>
           <h2 className="text-2xl font-bold tracking-tight">{t("yourTrip")}</h2>
           <p className="text-sm leading-relaxed text-content-muted">

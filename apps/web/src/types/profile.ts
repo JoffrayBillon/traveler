@@ -6,6 +6,7 @@ export type TravelerProfile = {
     tripId: string;
     tripName: string;
     endsOn?: string | null;
+    logoVersion?: string | null;
     role: TripRole;
   }[];
 };

@@ -6,6 +6,8 @@ Authentication is closed membership: no public signup, server-side membership an
 
 Uploads require bounded sizes, type/content validation, generated storage keys and private storage. Download authorization checks the requesting user's trip and permissions. Never place tickets in frontend public assets, Git, logs or an unauthenticated public bucket.
 
+Trip logos use the same private storage, upload intent and durable deletion queue as tickets. Only trip managers can replace or remove a logo, and only trip members can fetch it through the app. Accept PNG, JPEG and WebP uploads up to 2 MiB and 16 million pixels. Decode and normalize them to a static WebP up to 512 pixels on the longest side, with metadata removed. Successful replacements stop serving the old revision immediately and attempt to delete its storage object. The retention job retries storage failures and deletes the current logo when it purges the trip.
+
 ## Trip data retention
 
 Set the actual end date in **Journey and options** before enrolling travelers. The daily production job at `/api/cron/purge-expired-trips` requires `CRON_SECRET`. At the first run at least 90 days after that date (UTC), it deletes the trip, including cancelled bookings, emergency contacts, transport, rooms, requests and history. Global accounts and credentials survive only while associated with another trip. If the last trip for a manager is removed, provision their access to the next trip using the operator commands. Files in private Vercel Blob are removed through the existing durable queue and retried after failures. Cron returns counts only, with a 503 when Blob deletions need retry.

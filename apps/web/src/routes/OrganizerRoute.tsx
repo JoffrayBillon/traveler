@@ -17,6 +17,7 @@ export function OrganizerRoute({ profile }: { profile: TravelerProfile }) {
       <OrganizerWorkspace
         tripId={tripId}
         tripName={trip.tripName}
+        logoVersion={trip.logoVersion}
         role={trip.role}
         userId={profile.user.id}
       />
