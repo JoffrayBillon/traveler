@@ -37,3 +37,11 @@ export function createTicketBlobPath(
 export function createTrainTicketBlobPath(tripId: string, documentId: string) {
   return `${blobNamespace(process.env)}/trips/${tripId}/train-tickets/${documentId}`;
 }
+
+export function createTripLogoBlobPath(
+  tripId: string,
+  logoVersion: string,
+  environment: BlobPathEnvironment = process.env,
+) {
+  return `${blobNamespace(environment)}/trips/${tripId}/logos/${logoVersion}`;
+}

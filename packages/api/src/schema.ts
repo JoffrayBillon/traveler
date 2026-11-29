@@ -16,6 +16,9 @@ export const trips = sqliteTable(
     id: text("id").primaryKey().notNull(),
     name: text("name").notNull(),
     endsOn: text("ends_on"),
+    logoVersion: text("logo_version"),
+    logoBlobPath: text("logo_blob_path"),
+    logoContentType: text("logo_content_type"),
   },
   (table) => [
     check("trips_name_not_blank", sql`length(trim(${table.name})) > 0`),

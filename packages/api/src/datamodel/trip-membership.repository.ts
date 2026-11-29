@@ -11,15 +11,18 @@ export async function listTripMembershipsForUser(
       tripId: schema.trips.id,
       tripName: schema.trips.name,
       endsOn: schema.trips.endsOn,
+      logoVersion: schema.trips.logoVersion,
       role: schema.tripMemberships.role,
     })
     .from(schema.tripMemberships)
     .innerJoin(schema.trips, eq(schema.tripMemberships.tripId, schema.trips.id))
     .where(eq(schema.tripMemberships.userId, userId))
     .orderBy(schema.trips.name, schema.trips.id);
-  return memberships.map(({ endsOn, ...membership }) =>
-    endsOn ? { ...membership, endsOn } : membership,
-  );
+  return memberships.map(({ endsOn, logoVersion, ...membership }) => ({
+    ...membership,
+    ...(endsOn ? { endsOn } : {}),
+    ...(logoVersion ? { logoVersion } : {}),
+  }));
 }
 
 export async function getTripMembershipRole(

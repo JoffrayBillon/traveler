@@ -1,4 +1,17 @@
 export const fr = {
+  tripLogo: "Logo du voyage",
+  tripLogoFormats:
+    "Visible par les membres du voyage. PNG, JPEG ou WebP, 2 Mo et 16 Mpx maximum.",
+  currentTripLogo: "Logo actuel du voyage",
+  uploadTripLogo: "Importer un logo",
+  replaceTripLogo: "Remplacer le logo",
+  removeTripLogo: "Supprimer le logo",
+  tripLogoUpdated: "Le logo du voyage a été enregistré.",
+  tripLogoRemoved: "Le logo du voyage a été supprimé.",
+  tripLogoTooLarge: "L’image dépasse 2 Mo. Choisissez un fichier plus léger.",
+  tripLogoInvalid:
+    "L’image n’a pas pu être lue. Essayez un fichier valide ou réduisez sa résolution.",
+  tripLogoUpdateFailed: "Le logo n’a pas pu être mis à jour. Réessayez.",
   signInPageTitle: "Connexion",
   confirmSignInTitle: "Confirmer votre connexion",
   confirmSignInIdentity: "Êtes-vous bien {{name}} ?",

@@ -237,7 +237,15 @@ describe("application shell", () => {
           name: "Mina Manager",
           email: "manager@example.com",
         },
-        trips: [{ tripId: "trip-1", tripName: "Ski 2027", role: "manager" }],
+        trips: [
+          {
+            tripId: "trip-1",
+            tripName: "Ski 2027",
+            role: "manager",
+            logoVersion: "ski-logo",
+          },
+          { tripId: "trip-2", tripName: "Randonnée", role: "traveler" },
+        ],
       }),
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -250,7 +258,13 @@ describe("application shell", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: /Ski 2027/ })).toBeInTheDocument();
+    const brandedTrip = screen.getByRole("link", { name: /Ski 2027/ });
+    const otherTrip = screen.getByRole("link", { name: /Randonnée/ });
+    expect(brandedTrip.querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/trips/trip-1/logo?v=ski-logo",
+    );
+    expect(otherTrip.querySelector("img")).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Compte de Mina Manager" }),
@@ -322,7 +336,12 @@ describe("application shell", () => {
               email: "staff@example.com",
             },
             trips: [
-              { tripId: "trip-1", tripName: "Ski 2027", role: "companion" },
+              {
+                tripId: "trip-1",
+                tripName: "Ski 2027",
+                role: "companion",
+                logoVersion: "organizer-logo",
+              },
             ],
           }),
         });
@@ -358,6 +377,11 @@ describe("application shell", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(document.title).toBe("Espace organisation · Ski 2027 · Traveler");
+    expect(
+      document.querySelector(
+        'img[src="/api/trips/trip-1/logo?v=organizer-logo"]',
+      ),
+    ).toBeInTheDocument();
     const emailField = within(dialog).getByRole("textbox", {
       name: "Adresse e-mail",
     });
@@ -600,7 +624,12 @@ describe("application shell", () => {
         email: "traveler@example.com",
       },
       trips: [
-        { tripId: "trip-1", tripName: "Ski 2027", role: "traveler" as const },
+        {
+          tripId: "trip-1",
+          tripName: "Ski 2027",
+          role: "traveler" as const,
+          logoVersion: "traveler-logo",
+        },
       ],
     };
     vi.stubGlobal(
@@ -732,6 +761,11 @@ describe("application shell", () => {
       await screen.findByRole("heading", { name: "Votre séjour" }),
     ).toBeInTheDocument();
     expect(document.title).toBe("Ski 2027 · Traveler");
+    expect(
+      document.querySelector(
+        'img[src="/api/trips/trip-1/logo?v=traveler-logo"]',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText("Forfait ski 3 jours")).toBeInTheDocument();
     expect(await screen.findByText("Paris Ski")).toBeInTheDocument();
     expect(

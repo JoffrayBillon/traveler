@@ -1,4 +1,17 @@
 export const en = {
+  tripLogo: "Trip logo",
+  tripLogoFormats:
+    "Visible to trip members. PNG, JPEG or WebP, up to 2 MB and 16 megapixels.",
+  currentTripLogo: "Current trip logo",
+  uploadTripLogo: "Upload a logo",
+  replaceTripLogo: "Replace logo",
+  removeTripLogo: "Remove logo",
+  tripLogoUpdated: "The trip logo has been saved.",
+  tripLogoRemoved: "The trip logo has been removed.",
+  tripLogoTooLarge: "The image exceeds 2 MB. Choose a smaller file.",
+  tripLogoInvalid:
+    "The image could not be read. Try a valid file or reduce its resolution.",
+  tripLogoUpdateFailed: "The logo could not be updated. Try again.",
   signInPageTitle: "Sign in",
   confirmSignInTitle: "Confirm your sign-in",
   confirmSignInIdentity: "Are you {{name}}?",

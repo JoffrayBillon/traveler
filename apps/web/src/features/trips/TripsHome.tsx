@@ -1,3 +1,4 @@
+import { TripLogo } from "@traveler/components/TripLogo";
 import { PageContainer } from "@traveler/components/ui";
 import { roleLabel } from "@traveler/lib/trip-format";
 import type { TravelerProfile } from "@traveler/types/profile";
@@ -108,9 +109,15 @@ export function TripsHome({ profile }: { profile: TravelerProfile }) {
                   to={`/trips/${encodeURIComponent(trip.tripId)}`}
                 >
                   <span className="flex items-center justify-between gap-4">
-                    <span className="grid size-12 place-items-center rounded-card bg-surface-muted text-accent">
-                      <Snowflake aria-hidden="true" size={20} />
-                    </span>
+                    <TripLogo
+                      tripId={trip.tripId}
+                      logoVersion={trip.logoVersion}
+                      fallback={
+                        <span className="grid size-12 place-items-center rounded-card bg-surface-muted text-accent">
+                          <Snowflake aria-hidden="true" size={20} />
+                        </span>
+                      }
+                    />
                     <span className="flex items-center gap-2 text-xs font-extrabold tracking-[0.08em] text-content-subtle">
                       <span className="size-2 rounded-full bg-success shadow-[0_0_0_4px_color-mix(in_srgb,var(--theme-color-success),transparent_82%)]" />
                       {t("activeTrip")}

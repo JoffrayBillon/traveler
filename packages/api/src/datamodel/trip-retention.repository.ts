@@ -83,7 +83,7 @@ export function eraseExpiredTrips(
       );
 
     const expired = await transaction
-      .select({ id: schema.trips.id })
+      .select({ id: schema.trips.id, logoBlobPath: schema.trips.logoBlobPath })
       .from(schema.trips)
       .where(
         and(
@@ -109,7 +109,10 @@ export function eraseExpiredTrips(
       .delete(schema.trainTicketDocuments)
       .where(inArray(schema.trainTicketDocuments.tripId, tripIds))
       .returning({ blobPath: schema.trainTicketDocuments.blobPath });
-    const blobPaths = [...tickets, ...trainDocuments];
+    const logos = expired.flatMap(({ logoBlobPath }) =>
+      logoBlobPath ? [{ blobPath: logoBlobPath }] : [],
+    );
+    const blobPaths = [...tickets, ...trainDocuments, ...logos];
     if (blobPaths.length) {
       await transaction
         .insert(schema.pendingTicketBlobDeletions)
