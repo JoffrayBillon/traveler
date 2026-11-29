@@ -1,5 +1,15 @@
 # Technical changelog
 
+## 2026-11-28 — Trips — Add an optional private logo
+
+- Trip managers can manage a logo independently for each trip. Members see it on the trip selection card and in the traveler and organizer workspaces. Replacement, removal and trip retention use the private storage deletion queue.
+- Test status: `pnpm check` passed under Node 26.13.0 with 131 tests. Coverage includes branding on all three surfaces, decode and input limits, trip permissions, storage cleanup after replacement and removal, and retention retries.
+
+## 2026-11-28 — Web — Use a white light theme canvas
+
+- Use white as the light background and strengthen card elevation. Darken subtle light-theme text to preserve contrast on muted surfaces.
+- Test status: `pnpm check` passed. Chromium verified the computed white canvas and card elevation on desktop, and the dark canvas and logo settings reflow at 390 px.
+
 ## 2026-11-24 — Rooming — Let travelers take an available place
 
 - Assigned and unassigned travelers can claim an unlocked vacancy from the personal room plan. The server applies a confirmed non-mixed move immediately and requests all destination occupants' approval for mixed or uncertain composition.

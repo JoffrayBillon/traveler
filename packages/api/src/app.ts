@@ -17,6 +17,7 @@ import { registerTransportManagementEndpoints } from "./endpoints/transport-mana
 import { registerTransportReadEndpoints } from "./endpoints/transport-read.endpoints";
 import { registerTravelerEndpoints } from "./endpoints/traveler.endpoints";
 import { registerTravelerDetailsEndpoints } from "./endpoints/traveler-details.endpoints";
+import { registerTripLogoEndpoints } from "./endpoints/trip-logo.endpoints";
 import { registerTripRetentionEndpoint } from "./endpoints/trip-retention.endpoint";
 import type { TicketBlobStorage } from "./ports/ticket-storage";
 
@@ -56,6 +57,12 @@ export function createApp(
   registerImportEndpoints(app, getAuthServices);
 
   registerTicketEndpoints(
+    app,
+    getAuthServices,
+    ticketStorage,
+    ticketStorageAvailable,
+  );
+  registerTripLogoEndpoints(
     app,
     getAuthServices,
     ticketStorage,

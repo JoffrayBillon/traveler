@@ -37,6 +37,7 @@ export function TripRoute({ profile }: { profile: TravelerProfile }) {
       <TripWorkspace
         key={`${profile.user.id}:${tripId}`}
         tripId={tripId}
+        logoVersion={trip.logoVersion}
         role={trip.role}
         userId={profile.user.id}
       />

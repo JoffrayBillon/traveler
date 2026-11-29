@@ -10,6 +10,7 @@ import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { Form, Input, Label, TextField } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { ProfileDate } from "./ProfileDate";
+import { TripLogoSettings } from "./TripLogoSettings";
 import { TripRoomInventorySettings } from "./TripRoomInventorySettings";
 
 const TransportGroupSettingsPanel = lazy(() =>
@@ -21,12 +22,9 @@ const TransportGroupSettingsPanel = lazy(() =>
 export function TripSettingsPanel({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
   const profileQuery = useCurrentTravelerQuery();
-  const tripName =
-    profileQuery.data?.trips.find((trip) => trip.tripId === tripId)?.tripName ??
-    "";
-  const tripEndDate =
-    profileQuery.data?.trips.find((trip) => trip.tripId === tripId)?.endsOn ??
-    "";
+  const trip = profileQuery.data?.trips.find((trip) => trip.tripId === tripId);
+  const tripName = trip?.tripName ?? "";
+  const tripEndDate = trip?.endsOn ?? "";
   const mutation = useUpdateTripNameMutation(tripId);
   const [name, setName] = useState(tripName);
   const [endsOn, setEndsOn] = useState(tripEndDate);
@@ -95,6 +93,11 @@ export function TripSettingsPanel({ tripId }: { tripId: string }) {
           </p>
         )}
       </Card>
+      <TripLogoSettings
+        key={tripId}
+        tripId={tripId}
+        logoVersion={trip?.logoVersion}
+      />
       <TripRoomInventorySettings tripId={tripId} />
       <Suspense fallback={<p role="status">{t("loadingTransportGroups")}</p>}>
         <TransportGroupSettingsPanel tripId={tripId} />

@@ -65,7 +65,7 @@ export const pageContainerStyles = tv({
 
 export const appFrameStyles = tv({
   slots: {
-    root: "flex min-h-dvh flex-col bg-[radial-gradient(ellipse_at_50%_-35%,var(--theme-color-page-glow),transparent_57%),var(--theme-color-canvas)] text-content transition-colors duration-200",
+    root: "flex min-h-dvh flex-col text-content transition-colors duration-200",
     header:
       "mx-auto flex min-h-[92px] w-[min(100%-3rem,1440px)] flex-wrap items-center justify-between gap-4 border-b border-border/75 max-[760px]:min-h-[74px] max-[480px]:w-[min(100%-2rem,1440px)]",
     headerActions: "flex flex-wrap items-center gap-5 max-[760px]:gap-2",

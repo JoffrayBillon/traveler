@@ -82,8 +82,22 @@ it.each([true, false])(
 
       const now = new Date("2027-06-30T04:00:00Z");
       await database.insert(schema.trips).values([
-        { id: "expired", name: "Expired trip", endsOn: "2027-04-01" },
-        { id: "current", name: "Current trip", endsOn: "2027-04-02" },
+        {
+          id: "expired",
+          name: "Expired trip",
+          endsOn: "2027-04-01",
+          logoVersion: "expired-logo-v1",
+          logoBlobPath: "local/trips/expired/logos/expired-logo-v1",
+          logoContentType: "image/png",
+        },
+        {
+          id: "current",
+          name: "Current trip",
+          endsOn: "2027-04-02",
+          logoVersion: "current-logo-v1",
+          logoBlobPath: "local/trips/current/logos/current-logo-v1",
+          logoContentType: "image/webp",
+        },
         { id: "undated", name: "Draft trip" },
         { id: "invalid", name: "Invalid date", endsOn: "2027-02-31" },
       ]);
@@ -196,13 +210,14 @@ it.each([true, false])(
       const deleteBlob = vi
         .fn()
         .mockRejectedValueOnce(new Error("Temporary storage failure"))
+        .mockRejectedValueOnce(new Error("Temporary storage failure"))
         .mockResolvedValue(undefined);
       const storage = { put: vi.fn(), get: vi.fn(), del: deleteBlob };
 
       expect(await purgeExpiredTrips(database, storage, now)).toEqual({
         purgedTrips: 1,
         deleted: 0,
-        failed: 1,
+        failed: 2,
       });
       const remainingTrips = (await database.select().from(schema.trips)).map(
         ({ id }) => id,
@@ -257,15 +272,25 @@ it.each([true, false])(
       }
       expect(
         await database.select().from(schema.pendingTicketBlobDeletions),
-      ).toEqual([{ blobPath: "local/expired/ticket", availableAt: 0 }]);
+      ).toEqual(
+        expect.arrayContaining([
+          { blobPath: "local/expired/ticket", availableAt: 0 },
+          {
+            blobPath: "local/trips/expired/logos/expired-logo-v1",
+            availableAt: 0,
+          },
+        ]),
+      );
       expect(await purgeExpiredTrips(database, storage, now)).toEqual({
         purgedTrips: 0,
-        deleted: 1,
+        deleted: 2,
         failed: 0,
       });
       expect(deleteBlob.mock.calls).toEqual([
         ["local/expired/ticket"],
+        ["local/trips/expired/logos/expired-logo-v1"],
         ["local/expired/ticket"],
+        ["local/trips/expired/logos/expired-logo-v1"],
       ]);
       expect(
         await database.select().from(schema.pendingTicketBlobDeletions),
