@@ -3,11 +3,10 @@ import type { AppDatabase } from "../../auth";
 import { createTripLogoBlobPath } from "../../blob-path";
 import {
   clearTripLogoVersion,
+  queueTripLogoBlobDeletion,
   replaceTripLogoVersion,
 } from "../../datamodel/trip-logo.repository";
 import type { TicketBlobStorage } from "../../ports/ticket-storage";
-import { pendingTicketBlobDeletions } from "../../schema";
-import type { DatabaseTransaction } from "../../source-imports/database.types";
 import { deleteQueuedTicketBlobs } from "../tickets/delete-queued-ticket-blobs";
 import { uploadPrivateTicket } from "../tickets/upload-private-ticket";
 
@@ -49,7 +48,7 @@ export async function replaceTripLogo(
         throw new TripLogoAuthorizationChangedError(result.reason);
       if (result.previousBlobPath) {
         previousPath = result.previousBlobPath;
-        await queueBlobDeletion(transaction, previousPath);
+        await queueTripLogoBlobDeletion(transaction, previousPath);
       }
     },
   );
@@ -69,7 +68,8 @@ export async function removeTripLogo(
     const removal = await clearTripLogoVersion(transaction, tripId, userId);
     if (!removal.ok) return removal;
     const previousPath = removal.previousBlobPath;
-    if (previousPath) await queueBlobDeletion(transaction, previousPath);
+    if (previousPath)
+      await queueTripLogoBlobDeletion(transaction, previousPath);
     return { ok: true as const, previousPath };
   });
 
@@ -77,14 +77,4 @@ export async function removeTripLogo(
   if (result.previousPath)
     await deleteQueuedTicketBlobs(database, storage, [result.previousPath]);
   return { ok: true as const, logoVersion: null };
-}
-
-async function queueBlobDeletion(
-  transaction: DatabaseTransaction,
-  blobPath: string,
-) {
-  await transaction
-    .insert(pendingTicketBlobDeletions)
-    .values({ blobPath, availableAt: 0 })
-    .onConflictDoNothing();
 }

@@ -264,13 +264,24 @@ it("restricts logo changes to managers and validates actual image bytes", async 
 });
 
 it("lets a manager remove a logo and does not expose another trip's logo", async () => {
-  const { app, manager, signIn, storage } = await createFixture();
+  const { app, database, files, manager, signIn, storage } =
+    await createFixture();
   vi.stubEnv("VERCEL_ENV", "development");
   const cookie = await signIn(manager.email);
   const travelerCookie = await signIn("traveler@example.test");
   const headers = { Cookie: cookie };
-  await upload(app, cookie);
+  expect((await upload(app, cookie)).status).toBe(200);
   const logoPath = storage.put.mock.calls[0]?.[0];
+  const otherLogoPath = "development/trips/trip-two/logos/test-logo";
+  files.set(otherLogoPath, png);
+  await database
+    .update(schema.trips)
+    .set({
+      logoBlobPath: otherLogoPath,
+      logoContentType: "image/png",
+      logoVersion: "test-logo",
+    })
+    .where(eq(schema.trips.id, "trip-two"));
   vi.stubEnv("VERCEL_ENV", "preview");
   vi.stubEnv("VERCEL_GIT_COMMIT_REF", "feature-branch");
 
@@ -290,6 +301,7 @@ it("lets a manager remove a logo and does not expose another trip's logo", async
   const otherTrip = await app.request("/api/trips/trip-two/logo", {
     headers,
   });
+  expect(storage.get).not.toHaveBeenCalled();
   const removed = await app.request("/api/trips/trip-one/logo", { headers });
   expect(otherTrip.status).toBe(404);
   expect(removed.status).toBe(404);

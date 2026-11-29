@@ -3,6 +3,16 @@ import type { AppDatabase } from "../auth";
 import * as schema from "../schema";
 import type { DatabaseTransaction } from "../source-imports/database.types";
 
+export async function queueTripLogoBlobDeletion(
+  transaction: DatabaseTransaction,
+  blobPath: string,
+) {
+  await transaction
+    .insert(schema.pendingTicketBlobDeletions)
+    .values({ blobPath, availableAt: 0 })
+    .onConflictDoNothing();
+}
+
 export async function getTripLogoAccess(
   database: Pick<AppDatabase, "select">,
   tripId: string,
