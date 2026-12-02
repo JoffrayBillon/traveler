@@ -1,6 +1,9 @@
 export const queryKeys = {
   me: ["me"] as const,
   traveler: (tripId: string) => ["trips", tripId, "traveler"] as const,
+  skiDayThree: (tripId: string) => ["trips", tripId, "ski-day-three"] as const,
+  tripInstructions: (tripId: string) =>
+    ["trips", tripId, "instructions"] as const,
   rooming: (tripId: string, organizerView?: boolean) =>
     organizerView === undefined
       ? (["trips", tripId, "rooming"] as const)

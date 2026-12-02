@@ -1,5 +1,55 @@
 # Technical changelog
 
+## 2026-12-02 — Organizer — Compose instructions in a visual editor
+
+- Replace the Markdown field and separate preview with a rich-text editor. Apply emphasis, lists and web links directly in the draft and retain the existing Markdown format when publishing.
+- Test status: `pnpm check` passed. The UI test covers creating a hyperlink, rejecting non-HTTP(S) URLs, and ensuring that inserting a link does not publish the message. Chromium verified formatting, link editing and removal, publication, and layout at 390 px.
+
+## 2026-12-02 — Organizer — Preview Markdown trip instructions
+
+- Preview the formatting and importance level while typing, using the same rendering as the traveler view. Support emphasis, lists and absolute HTTP(S) links. Render existing messages as plain text and ignore raw HTML in Markdown.
+- Test status: `pnpm check` passed. Tests cover live preview, format persistence, link filtering and unchanged rendering for previous messages.
+
+## 2026-12-02 — Organizer — Drag to reorder published instructions
+
+- Add React Aria drag-and-drop with a visible insertion marker and preserve the move buttons. Use the existing publishing flow to store the order.
+- Test status: Chromium verified moving a message across two positions and loading the new order after reloading the page.
+
+## 2026-12-02 — Organizer — Align the trip settings form
+
+- Align the trip name and end date fields and give the save action its own row. Stack the fields on narrow screens.
+- Test status: Chromium verified the field and button alignment at 1280 px and 390 px.
+
+## 2026-12-02 — Organizer — Constrain the mobile tab strip
+
+- Keep the organizer grid and its horizontal tab scroller within the page width.
+- Test status: all seven tabs fit a 320 px viewport in Chromium. Physical iPhone Safari verification is pending.
+
+## 2026-12-02 — Organizer — Add the trip dashboard
+
+- Open the organizer workspace on a dashboard with total membership, package, transport groups and third ski day counts.
+- Test status: `pnpm check` passed. Tests cover unset packages, unassigned transport and dashboard navigation.
+
+## 2026-12-02 — Trips — Handle third ski day requests
+
+- Allow managers to set the deadline and eligible ski participants to request day three. Managers and companions can approve or decline; approval updates the traveler option used by the dashboard and rooming export.
+- Test status: `pnpm check` passed under Node 26.13.0 with 137 tests. Chromium verified setting a deadline, submitting and approving a request, and the updated traveler view and dashboard count.
+
+## 2026-12-02 — Trips — Publish organizer instructions
+
+- Add trip-scoped plain-text messages with an importance marker, immediate publishing, manual order, and removal. Guard changes against stale versions and display published messages near the top of the traveler workspace.
+- Test status: `pnpm check` passed on Node 26.13.0. Chromium verified publication, reordering, removal, and the traveler layout at desktop and mobile widths on the local simulator.
+
+## 2026-12-02 — Organizer — Filter travelers by missing sex and sign-in status
+
+- Add filters for missing sex and for members who have or have not signed in. Combine them with existing filters and search.
+- Test status: `pnpm check` passed on Node 26.13.0. The directory test covers both sign-in states, filter combinations, and prefilled sex.
+
+## 2026-12-02 — Rooming — Show capacity after proposed placements
+
+- Show projected occupancy beside proposed assignments and count free places overall and in rooms that remain completely empty.
+- Test status: `pnpm check` passed on Node 26.13.0. API and UI tests cover filling an existing room and counting empty-room capacity.
+
 ## 2026-11-28 — Trips — Add an optional private logo
 
 - Trip managers can manage a logo independently for each trip. Members see it on the trip selection card and in the traveler and organizer workspaces. Replacement, removal and trip retention use the private storage deletion queue.

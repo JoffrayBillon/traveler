@@ -14,6 +14,7 @@ import {
 } from "./participant-management";
 import { parsePersonalPhone } from "./personal-phone";
 import { reconcileTrainTicketSeats } from "./tickets/train-ticket-pool";
+import { prepareSkiDayThreeStaffWrite } from "./trips/ski-day-three";
 
 type ParticipantEditorTransaction = Parameters<
   Parameters<AppDatabase["transaction"]>[0]
@@ -39,6 +40,7 @@ type ParticipantEditorInput = {
   details: {
     activityProfile: ActivityProfile;
     skiDayThree: boolean;
+    previousSkiDayThree: boolean | undefined;
     transportChoice: TransportChoice;
     groupId: string | null;
     carpoolRole: CarpoolRole;
@@ -288,19 +290,28 @@ async function applyParticipantEditorUpdate(
       },
     });
 
+  const skiOption = await prepareSkiDayThreeStaffWrite(
+    transaction,
+    tripId,
+    userId,
+    input.details.activityProfile,
+    input.details.skiDayThree,
+    input.details.previousSkiDayThree,
+  );
+  if ("error" in skiOption) throw new ParticipantEditorError(skiOption.error);
   await transaction
     .insert(schema.travelerDetails)
     .values({
       tripId,
       userId,
       activityProfile: input.details.activityProfile,
-      skiDayThree: input.details.skiDayThree,
+      skiDayThree: skiOption.skiDayThree,
     })
     .onConflictDoUpdate({
       target: [schema.travelerDetails.tripId, schema.travelerDetails.userId],
       set: {
         activityProfile: input.details.activityProfile,
-        skiDayThree: input.details.skiDayThree,
+        skiDayThree: skiOption.skiDayThree,
         updatedAt: now,
       },
     });
@@ -404,6 +415,7 @@ function parseParticipantEditorInput(
   const activityProfile = details.activityProfile;
   const skiDayThree =
     details.skiDayThree === null ? false : details.skiDayThree;
+  const previousSkiDayThree = details.previousSkiDayThree;
   const transportChoice = details.transportChoice;
   const groupId = details.groupId;
   const carpoolRole = details.carpoolRole;
@@ -423,6 +435,8 @@ function parseParticipantEditorInput(
       activityProfile !== "ski" &&
       activityProfile !== "spa") ||
     typeof skiDayThree !== "boolean" ||
+    (previousSkiDayThree !== undefined &&
+      typeof previousSkiDayThree !== "boolean") ||
     (skiDayThree && activityProfile !== "ski") ||
     (transportChoice !== null &&
       transportChoice !== "group" &&
@@ -498,6 +512,7 @@ function parseParticipantEditorInput(
     details: {
       activityProfile: activityProfile as ActivityProfile,
       skiDayThree,
+      previousSkiDayThree,
       transportChoice: parsedTransportChoice,
       groupId: parsedGroupId,
       carpoolRole: parsedCarpoolRole,

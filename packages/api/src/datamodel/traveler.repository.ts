@@ -175,7 +175,7 @@ export async function refreshRoomComposition(
 }
 
 export async function saveTravelerDetails(
-  database: AppDatabase,
+  database: Pick<AppDatabase, "insert">,
   tripId: string,
   userId: string,
   details: TravelerDetailsInput,
