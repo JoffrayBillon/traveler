@@ -7,6 +7,7 @@ import {
   writeSkiDayThreeRequest,
 } from "../../datamodel/ski-day-three.repository";
 import { getTripMembershipRole } from "../../datamodel/trip-membership.repository";
+import type { DatabaseTransaction } from "../../source-imports/database.types";
 
 const parisDate = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Paris",
@@ -35,7 +36,32 @@ export async function getSkiDayThreeView(
     };
   }
   const open = isSkiDayThreeRequestOpen(state.deadline, new Date());
-  return { deadline: state.deadline, status: state.status, open };
+  return {
+    deadline: state.deadline,
+    status: state.status,
+    open,
+    included: state.included === true,
+  };
+}
+
+export async function prepareSkiDayThreeStaffWrite(
+  transaction: DatabaseTransaction,
+  tripId: string,
+  userId: string,
+  activity: "ski" | "spa" | null,
+  requested: boolean,
+  previous: boolean | undefined,
+) {
+  const state = await readSkiDayThreeState(transaction, tripId, userId);
+  if (!state) return { error: "not_found" as const };
+  const included = state.included === true;
+  const skiDayThree =
+    activity === "ski" && previous === requested ? included : requested;
+  if (included && !skiDayThree && previous !== true)
+    return { error: "ski_day_three_conflict" as const };
+  if (skiDayThree && state.status)
+    await writeSkiDayThreeRequest(transaction, tripId, userId, null);
+  return { skiDayThree };
 }
 
 export function submitSkiDayThreeRequest(
@@ -92,6 +118,10 @@ export function decideSkiDayThreeRequest(
       travelerId,
     );
     if (traveler?.status !== "pending") return { error: "not_found" as const };
+    if (traveler.included && !approve) {
+      await writeSkiDayThreeRequest(transaction, tripId, travelerId, null);
+      return { error: "ski_day_three_conflict" as const };
+    }
     if (approve && traveler.activity !== "ski")
       return { error: "ski_day_three_not_eligible" as const };
     if (approve) await includeSkiDayThree(transaction, tripId, travelerId);

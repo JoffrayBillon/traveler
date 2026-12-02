@@ -2,11 +2,9 @@ import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import type { AuthServices } from "../auth";
-import {
-  listTripInstructions,
-  publishTripInstructions,
-} from "../datamodel/trip-instructions.repository";
+import { listTripInstructions } from "../datamodel/trip-instructions.repository";
 import { getSession } from "../services/auth/get-session";
+import { publishTripInstructions } from "../services/trips/publish-trip-instructions";
 
 const instructionsInput = z.object({
   version: z.number().int().nonnegative(),
@@ -72,6 +70,8 @@ export function registerTripInstructionsEndpoints(
       if (!("error" in result)) return context.json(result);
       if (result.error === "not_found") return context.json(result, 404);
       if (result.error === "forbidden") return context.json(result, 403);
+      if (result.error === "invalid_trip_instructions")
+        return context.json(result, 400);
       return context.json(result, 409);
     },
   );

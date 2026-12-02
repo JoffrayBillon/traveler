@@ -23,15 +23,14 @@ export function TripTravelDetails({
               ? t("spa")
               : t("toBeConfirmed")}
         </strong>
-        <p className="text-sm leading-relaxed text-content-muted">
-          {details?.skiDayThree
-            ? t("text3DaySkiPass")
-            : details?.activityProfile === "ski"
-              ? t("text2DaySkiPass")
-              : ""}
-        </p>
-        {details?.activityProfile === "ski" && !details.skiDayThree && (
-          <SkiDayThreeRequest tripId={tripId} />
+        {details?.skiDayThree ? (
+          <p className="text-sm leading-relaxed text-content-muted">
+            {t("text3DaySkiPass")}
+          </p>
+        ) : (
+          details?.activityProfile === "ski" && (
+            <SkiDayThreeRequest tripId={tripId} />
+          )
         )}
       </Card>
     </div>

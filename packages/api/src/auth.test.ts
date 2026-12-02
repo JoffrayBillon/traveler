@@ -149,8 +149,13 @@ it("publishes an ordered instruction list within a trip and rejects stale or una
     cookies.set(role, cookie);
   }
 
-  function publish(role: string, version: number, instructions: unknown[]) {
-    return app.request(path, {
+  function publish(
+    role: string,
+    version: number,
+    instructions: unknown[],
+    target = path,
+  ) {
+    return app.request(target, {
       method: "PUT",
       headers: {
         Cookie: cookies.get(role) ?? "",
@@ -181,15 +186,41 @@ it("publishes an ordered instruction list within a trip and rejects stale or una
     id: "second",
     message: "**Bring your gloves.**",
     important: false,
-    format: "markdown",
+    format: "markdown" as const,
   };
   expect((await publish("traveler", 0, [first])).status).toBe(403);
   expect(
     (await publish("manager", 0, [{ ...first, message: " " }])).status,
   ).toBe(400);
   expect((await publish("manager", 0, [first, first])).status).toBe(400);
+  expect((await publish("manager", 0, [first])).status).toBe(400);
+  expect(
+    (
+      await publish(
+        "manager",
+        0,
+        [second],
+        `/api/trips/${otherTrip.id}/instructions`,
+      )
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await services.database
+        .select({ instructions: schema.trips.instructions })
+        .from(schema.trips)
+        .where(eq(schema.trips.id, otherTrip.id))
+    )[0]?.instructions,
+  ).toEqual([]);
+  await services.database
+    .update(schema.trips)
+    .set({ instructions: [first] })
+    .where(eq(schema.trips.id, trip.id));
   expect((await publish("manager", 0, [first, second])).status).toBe(200);
   expect((await publish("manager", 0, [])).status).toBe(409);
+  expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
+    { version: 1, instructions: [first, second] },
+  );
   expect((await publish("companion", 1, [second, first])).status).toBe(200);
   expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
     {

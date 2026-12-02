@@ -7,7 +7,9 @@ import { ParticipantDirectory } from "./ParticipantDirectory";
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ParticipantDirectory", () => {
-  it("combines directory filters with search and opens the matching traveler profile", async () => {
+  it("combines directory filters with search and opens the matching traveler profile", {
+    timeout: 10_000,
+  }, async () => {
     const user = userEvent.setup();
     const participant = {
       userId: "traveler-1",

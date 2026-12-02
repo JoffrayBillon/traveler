@@ -9,12 +9,12 @@ import {
   saveTravelerDetails,
 } from "../datamodel/traveler.repository";
 import { parsePersonalPhone } from "./personal-phone";
-
 import {
   synchronizeDepartureTimes,
   type TravelerDetailsInput,
   validateTravelerDetails,
 } from "./traveler-details-validation";
+import { prepareSkiDayThreeStaffWrite } from "./trips/ski-day-three";
 
 export type { TravelerDetailsInput } from "./traveler-details-validation";
 export {
@@ -28,12 +28,27 @@ export async function updateTravelerDetails(
   tripId: string,
   userId: string,
   input: TravelerDetailsInput,
+  previousSkiDayThree?: boolean,
 ) {
   const details = synchronizeDepartureTimes(input);
   const error = validateTravelerDetails(details);
   if (error) return { ok: false as const, error };
-  await saveTravelerDetails(database, tripId, userId, details);
-  return { ok: true as const };
+  return database.transaction(async (transaction) => {
+    const option = await prepareSkiDayThreeStaffWrite(
+      transaction,
+      tripId,
+      userId,
+      details.activityProfile,
+      details.skiDayThree,
+      previousSkiDayThree,
+    );
+    if ("error" in option) return { ok: false as const, error: option.error };
+    await saveTravelerDetails(transaction, tripId, userId, {
+      ...details,
+      skiDayThree: option.skiDayThree,
+    });
+    return { ok: true as const };
+  });
 }
 
 export async function updateCarpoolPreferences(

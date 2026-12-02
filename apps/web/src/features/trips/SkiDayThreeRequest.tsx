@@ -11,10 +11,23 @@ export function SkiDayThreeRequest({ tripId }: { tripId: string }) {
   const query = useSkiDayThreeQuery(tripId);
   const request = useSkiDayThreeMutation(tripId);
   const state = query.data;
-  if (!state?.deadline && !state?.status) return null;
+  const pass = (
+    <p>{t(state?.included ? "text3DaySkiPass" : "text2DaySkiPass")}</p>
+  );
+  if (!state || state.included || (!state.deadline && !state.status)) {
+    return (
+      <div className="grid gap-2 text-sm text-content-muted">
+        {pass}
+        {query.isError && !state && (
+          <p role="alert">{t("skiDayThreeLoadFailed")}</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-2 text-sm text-content-muted">
+      {pass}
       {state.status === "pending" ? (
         <p role="status">{t("skiDayThreePending")}</p>
       ) : state.status === "rejected" ? (

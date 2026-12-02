@@ -20,7 +20,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("publishes, reorders and removes instructions in the traveler view", async () => {
+it("preserves drafts across failed saves and publishes, reorders and removes instructions", {
+  timeout: 10_000,
+}, async () => {
   const user = userEvent.setup();
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -31,9 +33,24 @@ it("publishes, reorders and removes instructions in the traveler view", async ()
       { id: "first", message: "Prenez vos **gants**.", important: false },
     ],
   };
+  let nextFailure: "network" | "conflict" | null = null;
+  const submittedVersions: number[] = [];
   const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
     if (init.method === "PUT") {
       const request = JSON.parse(String(init.body)) as typeof published;
+      submittedVersions.push(request.version);
+      if (nextFailure === "network") {
+        nextFailure = null;
+        throw new TypeError("Network unavailable");
+      }
+      if (nextFailure === "conflict") {
+        nextFailure = null;
+        published = { ...published, version: 3 };
+        return Response.json(
+          { error: "trip_instructions_changed" },
+          { status: 409 },
+        );
+      }
       published = {
         version: request.version + 1,
         instructions: request.instructions,
@@ -62,10 +79,8 @@ it("publishes, reorders and removes instructions in the traveler view", async ()
   );
   const linkDialog = within(screen.getByRole("dialog"));
   expect(published.version, "opening").toBe(0);
-  await user.type(
-    linkDialog.getByRole("textbox", { name: "Texte du lien" }),
-    "Voir la gare",
-  );
+  const linkText = linkDialog.getByRole("textbox", { name: "Texte du lien" });
+  await user.type(linkText, "   ");
   const address = linkDialog.getByRole("textbox", { name: "Adresse du lien" });
   await user.type(address, "mailto:test@example.test");
   await user.click(linkDialog.getByRole("button", { name: "Insérer le lien" }));
@@ -78,6 +93,12 @@ it("publishes, reorders and removes instructions in the traveler view", async ()
   await user.clear(address);
   await user.type(address, "https://example.test/gare");
   await user.click(linkDialog.getByRole("button", { name: "Insérer le lien" }));
+  expect(
+    linkDialog.getByText("Saisis le texte à afficher pour ce lien."),
+  ).toBeVisible();
+  await user.clear(linkText);
+  await user.type(linkText, "Voir la gare");
+  await user.click(linkDialog.getByRole("button", { name: "Insérer le lien" }));
   expect(published.version, "valid link").toBe(0);
   expect(
     within(editor).getByRole("link", { name: "Voir la gare" }),
@@ -86,6 +107,23 @@ it("publishes, reorders and removes instructions in the traveler view", async ()
   expect(fetchMock.mock.calls.some(([, init]) => init.method === "PUT")).toBe(
     false,
   );
+  nextFailure = "network";
+  await user.click(screen.getByRole("button", { name: "Publier" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    /Impossible d’enregistrer/,
+  );
+  expect(editor).toHaveTextContent("Rendez-vous à 7 h.");
+  expect(
+    screen.queryByText("Instructions mises à jour."),
+  ).not.toBeInTheDocument();
+  nextFailure = "conflict";
+  await user.click(screen.getByRole("button", { name: "Publier" }));
+  await waitFor(() =>
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /ont changé entre-temps/,
+    ),
+  );
+  expect(editor).toHaveTextContent("Rendez-vous à 7 h.");
   await user.click(screen.getByRole("button", { name: "Publier" }));
   expect(await traveler.findByText("Rendez-vous à 7 h.")).toBeVisible();
   expect(traveler.getByRole("link", { name: "Voir la gare" })).toHaveAttribute(
@@ -93,6 +131,7 @@ it("publishes, reorders and removes instructions in the traveler view", async ()
     "https://example.test/gare",
   );
   expect(published.instructions[1]).toHaveProperty("format", "markdown");
+  expect(submittedVersions).toEqual([0, 0, 3]);
   expect(traveler.getByText("Important")).toBeVisible();
   const dragHandle = screen.getByRole("button", {
     name: "Réordonner le message 2",

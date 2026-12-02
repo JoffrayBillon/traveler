@@ -162,7 +162,9 @@ export function ParticipantDirectory({
             ? t("roleChangeNotAllowed")
             : code === "invalid_emergency_contact_phone"
               ? t("enterAValidPhoneNumber")
-              : t("participantChangesCouldNotBeSaved"),
+              : code === "ski_day_three_conflict"
+                ? t("skiDayThreeProfileConflict")
+                : t("participantChangesCouldNotBeSaved"),
       );
     }
   }

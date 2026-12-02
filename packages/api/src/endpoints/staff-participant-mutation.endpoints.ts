@@ -7,6 +7,7 @@ import * as schema from "../schema";
 import { getSession } from "../services/auth/get-session";
 import { saveParticipantFromOrganizer } from "../services/participant-editor-service";
 import { updateParticipantRole } from "../services/participant-management";
+import { prepareSkiDayThreeStaffWrite } from "../services/trips/ski-day-three";
 
 export function registerStaffParticipantMutationEndpoints(
   app: Hono,
@@ -44,7 +45,8 @@ export function registerStaffParticipantMutationEndpoints(
               : result.error === "email_in_use" ||
                   result.error === "last_manager_required" ||
                   result.error === "cannot_change_own_role" ||
-                  result.error === "transport_group_not_found"
+                  result.error === "transport_group_not_found" ||
+                  result.error === "ski_day_three_conflict"
                 ? 409
                 : result.error === "participant_update_failed"
                   ? 500
@@ -90,35 +92,50 @@ export function registerStaffParticipantMutationEndpoints(
           : {};
       const activityProfile = input.activityProfile;
       const skiDayThree = input.skiDayThree;
+      const previousSkiDayThree = input.previousSkiDayThree;
       if (
         (activityProfile !== null &&
           activityProfile !== "ski" &&
           activityProfile !== "spa") ||
         typeof skiDayThree !== "boolean" ||
+        (previousSkiDayThree !== undefined &&
+          typeof previousSkiDayThree !== "boolean") ||
         (skiDayThree && activityProfile !== "ski")
       )
         return context.json({ error: "invalid_activity" }, 400);
-      const [target] = await services.database
-        .select({ userId: schema.tripMemberships.userId })
-        .from(schema.tripMemberships)
-        .where(
-          and(
-            eq(schema.tripMemberships.tripId, tripId),
-            eq(schema.tripMemberships.userId, userId),
-          ),
-        )
-        .limit(1);
-      if (!target) return context.json({ error: "not_found" }, 404);
-      await services.database
-        .insert(schema.travelerDetails)
-        .values({ tripId, userId, activityProfile, skiDayThree })
-        .onConflictDoUpdate({
-          target: [
-            schema.travelerDetails.tripId,
-            schema.travelerDetails.userId,
-          ],
-          set: { activityProfile, skiDayThree, updatedAt: new Date() },
-        });
+      const result = await services.database.transaction(
+        async (transaction) => {
+          const option = await prepareSkiDayThreeStaffWrite(
+            transaction,
+            tripId,
+            userId,
+            activityProfile,
+            skiDayThree,
+            previousSkiDayThree,
+          );
+          if ("error" in option) return option;
+          const values = {
+            activityProfile,
+            skiDayThree: option.skiDayThree,
+          } satisfies Pick<
+            typeof schema.travelerDetails.$inferInsert,
+            "activityProfile" | "skiDayThree"
+          >;
+          await transaction
+            .insert(schema.travelerDetails)
+            .values({ tripId, userId, ...values })
+            .onConflictDoUpdate({
+              target: [
+                schema.travelerDetails.tripId,
+                schema.travelerDetails.userId,
+              ],
+              set: { ...values, updatedAt: new Date() },
+            });
+          return null;
+        },
+      );
+      if (result)
+        return context.json(result, result.error === "not_found" ? 404 : 409);
       return context.json({ status: "saved" });
     },
   );

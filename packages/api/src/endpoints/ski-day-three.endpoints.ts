@@ -46,7 +46,8 @@ export function registerSkiDayThreeEndpoints(
       const contentType = context.req
         .header("content-type")
         ?.split(";")[0]
-        ?.trim();
+        ?.trim()
+        .toLowerCase();
       if (contentType !== "application/json")
         return context.json({ error: "unsupported_content_type" }, 415);
     }

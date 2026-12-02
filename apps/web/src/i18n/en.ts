@@ -231,6 +231,7 @@ export const en = {
   tripInstructionLinkHint:
     "Use a web address starting with https:// or http://.",
   tripInstructionLinkText: "Link text",
+  tripInstructionLinkTextRequired: "Enter the text to display for this link.",
   tripInstructionLinkAddress: "Link address",
   tripInstructionLinkInsert: "Insert link",
   tripInstructionLinkRemove: "Remove link",
@@ -415,6 +416,8 @@ export const en = {
   skiDayThreeDecisionSaved: "Decision saved.",
   skiDayThreeActivityChanged:
     "This traveler no longer has the ski package. You can decline the request.",
+  skiDayThreeProfileConflict:
+    "The third ski day option changed. Reopen the traveler profile to see the current option.",
   toolsSharedByTheTripOrganizers: "Tools shared by the trip organizers.",
   backToTrip: "Back to trip",
   participantsAndUsers: "Travelers and users",

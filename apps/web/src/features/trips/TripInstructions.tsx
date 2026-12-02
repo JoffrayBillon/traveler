@@ -8,6 +8,8 @@ export function TripInstructions({ tripId }: { tripId: string }) {
   const titleId = useId();
   const query = useTripInstructionsQuery(tripId);
   const instructions = query.data?.instructions;
+  if (query.isError && !query.data)
+    return <p role="alert">{t("tripInstructionsLoadFailed")}</p>;
   if (!instructions?.length) return null;
 
   return (

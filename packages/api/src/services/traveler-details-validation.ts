@@ -74,7 +74,17 @@ export async function parseTravelerDetails(request: Request) {
       return { ok: false as const };
     }
   }
-  return { ok: true as const, value: record as TravelerDetailsInput };
+  const { previousSkiDayThree, ...details } = record;
+  if (
+    previousSkiDayThree !== undefined &&
+    typeof previousSkiDayThree !== "boolean"
+  )
+    return { ok: false as const };
+  return {
+    ok: true as const,
+    value: details as TravelerDetailsInput,
+    previousSkiDayThree,
+  };
 }
 
 export function validateTravelerDetails(details: TravelerDetailsInput) {

@@ -5,6 +5,7 @@ import { queryKeys } from "@traveler/api/query-keys";
 type PersonalView = {
   deadline: string | null;
   open: boolean;
+  included: boolean;
   status: "pending" | "rejected" | null;
 };
 type StaffView = {
@@ -24,6 +25,16 @@ export function useSkiDayThreeQuery(tripId: string) {
   return useQuery({
     queryKey: [...queryKeys.skiDayThree(tripId), "personal"],
     queryFn: ({ signal }) => apiGet<PersonalView>(path(tripId), signal),
+    refetchInterval: ({ state: { data } }) => {
+      if (!data?.open || !data.deadline || data.included || data.status)
+        return false;
+      const closesAt = parseDate(data.deadline)
+        .add({ days: 1 })
+        .toDate("Europe/Paris")
+        .getTime();
+      const delay = closesAt - Date.now() + 50;
+      return delay > 0 ? Math.max(1000, Math.min(delay, 2_147_483_647)) : false;
+    },
   });
 }
 
@@ -84,3 +95,5 @@ export function useSkiDayThreeMutation(tripId: string) {
     },
   });
 }
+
+import { parseDate } from "@internationalized/date";

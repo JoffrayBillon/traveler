@@ -17,7 +17,7 @@ export function TripInstructionLinkDialog({
   const [isOpen, setOpen] = useState(false);
   const [href, setHref] = useState("");
   const [title, setTitle] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const [invalid, setInvalid] = useState<"address" | "text" | null>(null);
   const [usesSelection, setUsesSelection] = useState(false);
   const [isEditing, setEditing] = useState(false);
 
@@ -27,7 +27,7 @@ export function TripInstructionLinkDialog({
     setUsesSelection(editing || !editor.state.selection.empty);
     setHref(editing ? (editor.getAttributes("link").href ?? "") : "");
     setTitle("");
-    setInvalid(false);
+    setInvalid(null);
     setOpen(true);
   }
 
@@ -36,14 +36,17 @@ export function TripInstructionLinkDialog({
     event.stopPropagation();
     const url = normalizeInstructionLink(href);
     if (!url) {
-      setInvalid(true);
+      setInvalid("address");
       return;
     }
     if (usesSelection) {
       editor.chain().extendMarkRange("link").setLink({ href: url }).run();
     } else {
       const text = title.trim();
-      if (!text) return;
+      if (!text) {
+        setInvalid("text");
+        return;
+      }
       editor.commands.insertContent({
         type: "text",
         text,
@@ -73,7 +76,13 @@ export function TripInstructionLinkDialog({
         cancelLabel={t("cancel")}
         submitLabel={t("tripInstructionLinkInsert")}
         submittingLabel={t("saving")}
-        message={invalid ? t("tripInstructionLinkInvalid") : ""}
+        message={
+          invalid === "address"
+            ? t("tripInstructionLinkInvalid")
+            : invalid === "text"
+              ? t("tripInstructionLinkTextRequired")
+              : ""
+        }
         onOpenChange={setOpen}
         onSubmit={insert}
       >
@@ -82,8 +91,12 @@ export function TripInstructionLinkDialog({
             <TextField
               className="grid gap-2"
               value={title}
-              onChange={setTitle}
+              onChange={(value) => {
+                setTitle(value);
+                setInvalid(null);
+              }}
               isRequired
+              isInvalid={invalid === "text"}
             >
               <Label className={textFieldStyles().label()}>
                 {t("tripInstructionLinkText")}
@@ -96,10 +109,10 @@ export function TripInstructionLinkDialog({
             value={href}
             onChange={(value) => {
               setHref(value);
-              setInvalid(false);
+              setInvalid(null);
             }}
             isRequired
-            isInvalid={invalid}
+            isInvalid={invalid === "address"}
           >
             <Label className={textFieldStyles().label()}>
               {t("tripInstructionLinkAddress")}

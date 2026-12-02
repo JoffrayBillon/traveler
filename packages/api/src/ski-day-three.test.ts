@@ -99,6 +99,7 @@ it("keeps a ski request pending until staff approve it and rejects unauthorized 
     const manager = await signIn("Mina", "manager");
     const skier = await signIn("Alex", "traveler", "ski");
     const spaGuest = await signIn("Robin", "traveler", "spa");
+    const manualGuest = await signIn("Sam", "traveler", "ski");
     const base = `/api/trips/${trip.id}/ski-day-three`;
     const request = (member: typeof skier) =>
       app.request(base, {
@@ -109,7 +110,10 @@ it("keeps a ski request pending until staff approve it and rejects unauthorized 
     const setDeadline = (member: typeof skier, deadline: string | null) =>
       app.request(`${base}/deadline`, {
         method: "PUT",
-        headers: member.headers,
+        headers: {
+          ...member.headers,
+          "Content-Type": "Application/JSON; charset=utf-8",
+        },
         body: JSON.stringify({ deadline }),
       });
     const decisionPath = `${base}/requests/${skier.userId}`;
@@ -133,6 +137,29 @@ it("keeps a ski request pending until staff approve it and rejects unauthorized 
     expect((await setDeadline(manager, "2099-02-31")).status).toBe(400);
     expect((await setDeadline(manager, "2099-01-30")).status).toBe(200);
     expect((await request(spaGuest)).status).toBe(409);
+    expect(await (await request(manualGuest)).json()).toEqual({
+      status: "pending",
+    });
+    const activityPath = `/api/trips/${trip.id}/participants/${manualGuest.userId}/activity`;
+    const updateActivity = (
+      skiDayThree: boolean,
+      previousSkiDayThree?: boolean,
+    ) =>
+      app.request(activityPath, {
+        method: "PATCH",
+        headers: manager.headers,
+        body: JSON.stringify({
+          activityProfile: "ski",
+          skiDayThree,
+          previousSkiDayThree,
+        }),
+      });
+    expect((await updateActivity(true, false)).status).toBe(200);
+    expect(
+      await (await app.request(base, { headers: manualGuest.headers })).json(),
+    ).toMatchObject({ status: null, included: true });
+    expect((await updateActivity(false)).status).toBe(409);
+    expect((await updateActivity(false, true)).status).toBe(200);
     expect(await (await request(skier)).json()).toEqual({ status: "pending" });
     expect(await (await request(skier)).json()).toEqual({ status: "pending" });
     expect(
@@ -166,6 +193,33 @@ it("keeps a ski request pending until staff approve it and rejects unauthorized 
     expect(await (await approve(manager)).json()).toEqual({
       status: "approved",
     });
+    const staleProfile = await app.request(
+      `/api/trips/${trip.id}/participants/${skier.userId}/admin-profile`,
+      {
+        method: "PUT",
+        headers: manager.headers,
+        body: JSON.stringify({
+          profile: {
+            firstName: "Alex",
+            lastName: "Example",
+            gender: null,
+            dietaryRequirements: "Vegan",
+          },
+          details: {
+            activityProfile: "ski",
+            skiDayThree: false,
+            previousSkiDayThree: false,
+            transportChoice: "unconfirmed",
+            groupId: null,
+            carpoolRole: "none",
+            carpoolDriverUserId: null,
+          },
+          email: "alex@example.test",
+          role: "traveler",
+        }),
+      },
+    );
+    expect(await staleProfile.json()).toEqual({ status: "saved" });
     expect(
       await (
         await app.request(`/api/trips/${trip.id}/traveler`, {

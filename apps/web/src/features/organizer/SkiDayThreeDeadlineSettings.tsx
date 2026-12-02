@@ -17,9 +17,15 @@ export function SkiDayThreeDeadlineSettings({ tripId }: { tripId: string }) {
   const value = draft ?? saved ?? "";
 
   function update(deadline: string | null) {
+    const submittedDraft = draft;
     save.mutate(
       { kind: "deadline", deadline },
-      { onSuccess: () => setDraft(undefined) },
+      {
+        onSuccess: () =>
+          setDraft((current) =>
+            current === submittedDraft ? undefined : current,
+          ),
+      },
     );
   }
 
@@ -40,7 +46,7 @@ export function SkiDayThreeDeadlineSettings({ tripId }: { tripId: string }) {
           className="grid min-w-0 gap-3"
           onSubmit={(event) => {
             event.preventDefault();
-            if (value) update(value);
+            if (value && !save.isPending) update(value);
           }}
         >
           <ProfileDate

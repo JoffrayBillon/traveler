@@ -42,8 +42,17 @@ export function registerTravelerDetailsEndpoints(
       tripId,
       context.req.param("userId"),
       parsed.value,
+      parsed.previousSkiDayThree,
     );
-    if (!result.ok) return context.json({ error: result.error }, 400);
+    if (!result.ok)
+      return context.json(
+        { error: result.error },
+        result.error === "ski_day_three_conflict"
+          ? 409
+          : result.error === "not_found"
+            ? 404
+            : 400,
+      );
     return context.json({ status: "saved" });
   });
 
