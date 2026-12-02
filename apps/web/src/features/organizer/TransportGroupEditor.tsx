@@ -6,11 +6,18 @@ import type {
   TransportSegment,
 } from "@traveler/api/transport/transport.types";
 import { Button, Card } from "@traveler/components/ui";
+import { getLocale } from "@traveler/i18n";
+import {
+  getTransportDate,
+  normalizeTransportDateTime,
+} from "@traveler/lib/transport-schedule";
+import { formatJourneyDate } from "@traveler/lib/trip-format";
 import { type FormEvent, useEffect, useState } from "react";
-import { Form } from "react-aria-components";
+import { DisclosureGroup, Form, type Key } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { ProfileDateTime } from "./ProfileDateTime";
 import { ProfileText } from "./ProfileText";
+import { TransportEditorCard } from "./TransportEditorCard";
 import { TransportSegmentEditor } from "./TransportSegmentEditor";
 
 type DraftSegment = TransportSegment & { draftKey: string };
@@ -42,8 +49,16 @@ export function TransportGroupEditor({
   const { t } = useTranslation();
   const mutations = useTransportMutations(tripId);
   const [draft, setDraft] = useState(() => toDraft(group));
+  const [expanded, setExpanded] = useState(new Set<Key>());
+  const [showErrors, setShowErrors] = useState(false);
+  const locale = getLocale();
+  const pending = t("toBeConfirmed");
 
-  useEffect(() => setDraft(toDraft(group)), [group]);
+  useEffect(() => {
+    setDraft(toDraft(group));
+    setExpanded(new Set());
+    setShowErrors(false);
+  }, [group]);
 
   function update<K extends keyof GroupDraft>(key: K, value: GroupDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -68,13 +83,46 @@ export function TransportGroupEditor({
     });
   }
 
+  function addSegment(direction: TransportSegment["direction"]) {
+    const segment = blankSegment(direction);
+    update("segments", [...draft.segments, segment]);
+    setExpanded((current) => new Set([...current, segment.draftKey]));
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const invalidCards = new Set<Key>();
+    const outboundMeetingAt = normalizeTransportDateTime(
+      draft.outboundMeetingAt,
+    );
+    const returnMeetingAt = normalizeTransportDateTime(draft.returnMeetingAt);
+    if (outboundMeetingAt === undefined) invalidCards.add("outboundMeeting");
+    if (returnMeetingAt === undefined) invalidCards.add("returnMeeting");
+    const segments = draft.segments.map(({ draftKey, ...segment }) => {
+      const departureAt = normalizeTransportDateTime(segment.departureAt);
+      const arrivalAt = normalizeTransportDateTime(
+        segment.arrivalAt,
+        getTransportDate(segment.departureAt),
+      );
+      if (departureAt === undefined || arrivalAt === undefined)
+        invalidCards.add(draftKey);
+      return {
+        ...segment,
+        departureAt: departureAt ?? null,
+        arrivalAt: arrivalAt ?? null,
+      };
+    });
+    if (invalidCards.size) {
+      setShowErrors(true);
+      setExpanded((current) => new Set([...current, ...invalidCards]));
+      return;
+    }
+    setShowErrors(false);
     const input: TransportGroupInput = {
       ...draft,
-      segments: draft.segments.map(
-        ({ draftKey: _draftKey, ...segment }) => segment,
-      ),
+      outboundMeetingAt: outboundMeetingAt ?? null,
+      returnMeetingAt: returnMeetingAt ?? null,
+      segments,
     };
     try {
       if (group)
@@ -144,93 +192,112 @@ export function TransportGroupEditor({
             onChange={(sourceCity) => update("sourceCity", sourceCity)}
           />
         </div>
-        <div className="grid gap-3 rounded-card border border-border p-4 sm:grid-cols-2">
-          <h5 className="text-sm font-semibold sm:col-span-2">
-            {t("outboundMeeting")}
-          </h5>
-          <ProfileDateTime
-            label={t("meetingDateAndTime")}
-            value={draft.outboundMeetingAt ?? ""}
-            onChange={(value) => update("outboundMeetingAt", value || null)}
-          />
-          <ProfileText
-            label={t("meetingPlace")}
-            value={draft.outboundMeetingPlace ?? ""}
-            onChange={(value) => update("outboundMeetingPlace", value || null)}
-          />
-        </div>
-        <div className="grid gap-3 rounded-card border border-border p-4 sm:grid-cols-2">
-          <h5 className="text-sm font-semibold sm:col-span-2">
-            {t("returnMeeting")}
-          </h5>
-          <ProfileDateTime
-            label={t("meetingDateAndTime")}
-            value={draft.returnMeetingAt ?? ""}
-            onChange={(value) => update("returnMeetingAt", value || null)}
-          />
-          <ProfileText
-            label={t("meetingPlace")}
-            value={draft.returnMeetingPlace ?? ""}
-            onChange={(value) => update("returnMeetingPlace", value || null)}
-          />
-        </div>
-        <div className="grid gap-3">
-          <h5 className="text-sm font-semibold">{t("transportSegments")}</h5>
-          {draft.segments.map((segment, index) => {
-            const previous = draft.segments.findLastIndex(
-              (item, itemIndex) =>
-                itemIndex < index && item.direction === segment.direction,
-            );
-            const next = draft.segments.findIndex(
-              (item, itemIndex) =>
-                itemIndex > index && item.direction === segment.direction,
-            );
+        <DisclosureGroup
+          className="grid min-w-0 gap-3"
+          allowsMultipleExpanded
+          expandedKeys={expanded}
+          onExpandedChange={setExpanded}
+        >
+          {(["outboundMeeting", "returnMeeting"] as const).map((meeting) => {
+            const dateKey = `${meeting}At` as const;
+            const placeKey = `${meeting}Place` as const;
+            const date = normalizeTransportDateTime(draft[dateKey]);
+            const summary = [
+              draft[placeKey],
+              date && formatJourneyDate(date, null, locale),
+            ]
+              .filter(Boolean)
+              .join(" · ");
             return (
-              <TransportSegmentEditor
-                key={segment.draftKey}
-                segment={segment}
-                onChange={(value) => updateSegment(index, value)}
-                onMoveEarlier={
-                  previous === -1
-                    ? undefined
-                    : () => moveSegment(index, previous)
-                }
-                onMoveLater={
-                  next === -1 ? undefined : () => moveSegment(index, next)
-                }
-                onRemove={() =>
-                  update(
-                    "segments",
-                    draft.segments.filter(
-                      (_, itemIndex) => itemIndex !== index,
-                    ),
-                  )
-                }
-              />
+              <TransportEditorCard
+                id={meeting}
+                key={meeting}
+                title={t(meeting)}
+                summary={summary || pending}
+              >
+                <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                  <ProfileDateTime
+                    label={t("meetingDateAndTime")}
+                    value={draft[dateKey] ?? ""}
+                    showErrors={showErrors}
+                    onChange={(value) => update(dateKey, value || null)}
+                  />
+                  <ProfileText
+                    label={t("meetingPlace")}
+                    value={draft[placeKey] ?? ""}
+                    onChange={(value) => update(placeKey, value || null)}
+                  />
+                </div>
+              </TransportEditorCard>
             );
           })}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              appearance="secondary"
-              onPress={() =>
-                update("segments", [
-                  ...draft.segments,
-                  blankSegment("outbound"),
-                ])
-              }
-            >
-              {t("addOutboundSegment")}
-            </Button>
-            <Button
-              appearance="secondary"
-              onPress={() =>
-                update("segments", [...draft.segments, blankSegment("return")])
-              }
-            >
-              {t("addReturnSegment")}
-            </Button>
+          <div className="grid gap-3">
+            <h5 className="text-sm font-semibold">{t("transportSegments")}</h5>
+            {(["outbound", "return"] as const).flatMap((direction) => {
+              const indices = draft.segments.flatMap((segment, index) =>
+                segment.direction === direction ? [index] : [],
+              );
+              return [
+                <h6
+                  key={`heading-${direction}`}
+                  className="text-sm font-medium text-content-muted"
+                >
+                  {t(direction)}
+                </h6>,
+                ...indices.map((index, position) => {
+                  const segment = draft.segments[index];
+                  if (!segment) return null;
+                  const previous = indices[position - 1];
+                  const next = indices[position + 1];
+                  return (
+                    <TransportSegmentEditor
+                      id={segment.draftKey}
+                      key={segment.draftKey}
+                      segment={segment}
+                      showErrors={showErrors}
+                      onChange={(value) => updateSegment(index, value)}
+                      onMoveEarlier={
+                        previous === undefined
+                          ? undefined
+                          : () => moveSegment(index, previous)
+                      }
+                      onMoveLater={
+                        next === undefined
+                          ? undefined
+                          : () => moveSegment(index, next)
+                      }
+                      onRemove={() =>
+                        update(
+                          "segments",
+                          draft.segments.filter(
+                            (_, itemIndex) => itemIndex !== index,
+                          ),
+                        )
+                      }
+                    />
+                  );
+                }),
+                <Button
+                  key={`add-${direction}`}
+                  appearance="secondary"
+                  className="justify-self-start"
+                  onPress={() => addSegment(direction)}
+                >
+                  {t(
+                    direction === "outbound"
+                      ? "addOutboundSegment"
+                      : "addReturnSegment",
+                  )}
+                </Button>,
+              ];
+            })}
           </div>
-        </div>
+        </DisclosureGroup>
+        {showErrors && (
+          <p role="alert" className="text-sm text-danger">
+            {t("transportScheduleInvalid")}
+          </p>
+        )}
         <footer className="flex flex-wrap gap-2">
           <Button
             type="submit"

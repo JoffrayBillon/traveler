@@ -716,6 +716,13 @@ export const en = {
   deleteTransportGroup: "Delete group",
   departure: "Departure",
   departureDateAndTime: "Departure date and time",
+  transportOpenCalendar: "Open calendar · {{label}}",
+  transportDateTimeInvalid: "Enter a valid date and time.",
+  transportArrivalBeforeDeparture:
+    "The arrival date must be on or after the departure date.",
+  transportScheduleInvalid:
+    "Check the highlighted dates and times before saving.",
+  transportDayOffset: "D+{{days}}",
   destination: "Destination",
   edit: "Edit",
   editTransportGroup: "Edit transport group",

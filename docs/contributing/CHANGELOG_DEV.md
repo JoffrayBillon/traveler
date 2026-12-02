@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
+
+- Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
+- Test status: `pnpm check` passed. Tests cover paste, arrival-date validation, segment order and multi-day itineraries. Chromium verified keyboard opening, calendar placement and itinerary reflow at 1280 px and 320 px with simulated data.
+
 ## 2026-12-02 — Organizer — Compose instructions in a visual editor
 
 - Replace the Markdown field and separate preview with a rich-text editor. Apply emphasis, lists and web links directly in the draft and retain the existing Markdown format when publishing.
