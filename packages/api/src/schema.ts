@@ -19,6 +19,19 @@ export const trips = sqliteTable(
     logoVersion: text("logo_version"),
     logoBlobPath: text("logo_blob_path"),
     logoContentType: text("logo_content_type"),
+    instructions: text("instructions", { mode: "json" })
+      .$type<
+        {
+          id: string;
+          message: string;
+          important: boolean;
+          format?: "markdown" | undefined;
+        }[]
+      >()
+      .default([])
+      .notNull(),
+    instructionsVersion: integer("instructions_version").default(0).notNull(),
+    skiDayThreeDeadline: text("ski_day_three_deadline"),
   },
   (table) => [
     check("trips_name_not_blank", sql`length(trim(${table.name})) > 0`),
@@ -142,6 +155,9 @@ export const tripMemberships = sqliteTable(
       .default(false)
       .notNull(),
     lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
+    skiDayThreeRequest: text("ski_day_three_request", {
+      enum: ["pending", "rejected"],
+    }),
   },
   (table) => [
     uniqueIndex("trip_memberships_trip_user_unique").on(

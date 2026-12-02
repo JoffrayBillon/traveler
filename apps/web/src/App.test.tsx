@@ -352,6 +352,8 @@ describe("application shell", () => {
             travelers: [participant],
           }),
         });
+      if (url === "/api/trips/trip-1/ski-day-three/requests")
+        return Promise.resolve(Response.json({ deadline: null, requests: [] }));
       if (url === "/api/trips/trip-1/transport")
         return Promise.resolve({
           ok: true,
@@ -367,7 +369,10 @@ describe("application shell", () => {
     vi.stubGlobal("fetch", fetchMock);
     window.history.pushState({}, "", "/trips/trip-1/organize");
     render(<App />);
-    // The deep link loads the organizer route and its directory in separate Suspense boundaries.
+    expect(await screen.findByText("Participants au total")).toBeVisible();
+    await user.click(
+      await screen.findByRole("tab", { name: "Voyageurs et utilisateurs" }),
+    );
     await user.click(
       await screen.findByRole(
         "button",

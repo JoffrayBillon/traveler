@@ -9,6 +9,7 @@ import { registerImportEndpoints } from "./endpoints/import.endpoints";
 import { registerParticipantDeletionEndpoint } from "./endpoints/participant-deletion.endpoint";
 import { registerRoomingMutationEndpoints } from "./endpoints/rooming-mutation.endpoints";
 import { registerRoomingReadEndpoints } from "./endpoints/rooming-read.endpoints";
+import { registerSkiDayThreeEndpoints } from "./endpoints/ski-day-three.endpoints";
 import { registerStaffEndpoints } from "./endpoints/staff.endpoints";
 import { registerSystemEndpoints } from "./endpoints/system.endpoints";
 import { registerTicketEndpoints } from "./endpoints/ticket.endpoints";
@@ -17,6 +18,7 @@ import { registerTransportManagementEndpoints } from "./endpoints/transport-mana
 import { registerTransportReadEndpoints } from "./endpoints/transport-read.endpoints";
 import { registerTravelerEndpoints } from "./endpoints/traveler.endpoints";
 import { registerTravelerDetailsEndpoints } from "./endpoints/traveler-details.endpoints";
+import { registerTripInstructionsEndpoints } from "./endpoints/trip-instructions.endpoints";
 import { registerTripLogoEndpoints } from "./endpoints/trip-logo.endpoints";
 import { registerTripRetentionEndpoint } from "./endpoints/trip-retention.endpoint";
 import type { TicketBlobStorage } from "./ports/ticket-storage";
@@ -45,6 +47,8 @@ export function createApp(
   registerIdentityEndpoints(app, getAuthServices);
 
   registerTravelerEndpoints(app, getAuthServices);
+  registerSkiDayThreeEndpoints(app, getAuthServices);
+  registerTripInstructionsEndpoints(app, getAuthServices);
   registerRoomingReadEndpoints(app, getAuthServices);
   registerAgencyRoomingExportEndpoint(app, getAuthServices);
   registerRoomingMutationEndpoints(app, getAuthServices);

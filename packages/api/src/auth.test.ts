@@ -104,6 +104,139 @@ afterEach(async () => {
   await Promise.all(clients.splice(0).map((client) => client.close()));
 });
 
+it("publishes an ordered instruction list within a trip and rejects stale or unauthorized writes", async () => {
+  const links = new Map<string, string>();
+  const services = await createTestServices(async (email, link) => {
+    links.set(email, link);
+  });
+  const trips = createTripsStore(services.database);
+  const trip = await trips.create("Ski");
+  const otherTrip = await trips.create("Summer");
+  const app = createApp(
+    () => services.client,
+    () => services,
+  );
+  const path = `/api/trips/${trip.id}/instructions`;
+  const cookies = new Map<string, string>();
+
+  for (const role of ["manager", "companion", "traveler"] as const) {
+    const email = `${role}@example.test`;
+    const member = await createManagersStore(services.database).create({
+      tripId: trip.id,
+      email,
+      firstName: role,
+      lastName: "Example",
+    });
+    await services.database
+      .update(schema.tripMemberships)
+      .set({ role })
+      .where(eq(schema.tripMemberships.userId, member.userId));
+    await app.request("/api/auth/sign-in/magic-link", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: authEnv.BETTER_AUTH_URL ?? "",
+      },
+      body: JSON.stringify({ email, callbackURL: "/" }),
+    });
+    await flushBackgroundTasks(services.backgroundTasks);
+    const link = links.get(email);
+    if (!link) throw new Error("Missing sign-in link");
+    const cookie = (await confirmLink(app, link)).headers
+      .get("set-cookie")
+      ?.split(";")[0];
+    if (!cookie) throw new Error("Missing test session");
+    cookies.set(role, cookie);
+  }
+
+  function publish(
+    role: string,
+    version: number,
+    instructions: unknown[],
+    target = path,
+  ) {
+    return app.request(target, {
+      method: "PUT",
+      headers: {
+        Cookie: cookies.get(role) ?? "",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ version, instructions }),
+    });
+  }
+
+  expect((await app.request(path)).status).toBe(401);
+  const traveler = { Cookie: cookies.get("traveler") ?? "" };
+  expect(
+    (
+      await app.request(`/api/trips/${otherTrip.id}/instructions`, {
+        headers: traveler,
+      })
+    ).status,
+  ).toBe(404);
+  expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
+    { version: 0, instructions: [] },
+  );
+  const first = {
+    id: "first",
+    message: "Meet at the station.",
+    important: true,
+  };
+  const second = {
+    id: "second",
+    message: "**Bring your gloves.**",
+    important: false,
+    format: "markdown" as const,
+  };
+  expect((await publish("traveler", 0, [first])).status).toBe(403);
+  expect(
+    (await publish("manager", 0, [{ ...first, message: " " }])).status,
+  ).toBe(400);
+  expect((await publish("manager", 0, [first, first])).status).toBe(400);
+  expect((await publish("manager", 0, [first])).status).toBe(400);
+  expect(
+    (
+      await publish(
+        "manager",
+        0,
+        [second],
+        `/api/trips/${otherTrip.id}/instructions`,
+      )
+    ).status,
+  ).toBe(404);
+  expect(
+    (
+      await services.database
+        .select({ instructions: schema.trips.instructions })
+        .from(schema.trips)
+        .where(eq(schema.trips.id, otherTrip.id))
+    )[0]?.instructions,
+  ).toEqual([]);
+  await services.database
+    .update(schema.trips)
+    .set({ instructions: [first] })
+    .where(eq(schema.trips.id, trip.id));
+  expect((await publish("manager", 0, [first, second])).status).toBe(200);
+  expect((await publish("manager", 0, [])).status).toBe(409);
+  expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
+    { version: 1, instructions: [first, second] },
+  );
+  expect((await publish("companion", 1, [second, first])).status).toBe(200);
+  expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
+    {
+      version: 2,
+      instructions: [second, first],
+    },
+  );
+  expect((await publish("manager", 2, [second])).status).toBe(200);
+  expect(await (await app.request(path, { headers: traveler })).json()).toEqual(
+    {
+      version: 3,
+      instructions: [second],
+    },
+  );
+});
+
 it("requires a manager and the exact email to erase trip data and revoke the last account", async () => {
   const sendEmail = vi
     .fn<(email: string, url: string) => Promise<void>>()

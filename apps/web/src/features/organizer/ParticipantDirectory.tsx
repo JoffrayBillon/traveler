@@ -72,7 +72,10 @@ export function ParticipantDirectory({
         (filters.role !== "all" && filters.role !== person.role) ||
         (filters.activity !== "all" &&
           filters.activity !== (person.activityProfile ?? "unset")) ||
-        (filters.transport !== "all" && filters.transport !== transport)
+        (filters.transport !== "all" && filters.transport !== transport) ||
+        (filters.gender === "unset" && person.gender != null) ||
+        (filters.signIn !== "all" &&
+          filters.signIn !== (person.lastLoginAt ? "hasSignedIn" : "never"))
       )
         return false;
       return (
@@ -159,7 +162,9 @@ export function ParticipantDirectory({
             ? t("roleChangeNotAllowed")
             : code === "invalid_emergency_contact_phone"
               ? t("enterAValidPhoneNumber")
-              : t("participantChangesCouldNotBeSaved"),
+              : code === "ski_day_three_conflict"
+                ? t("skiDayThreeProfileConflict")
+                : t("participantChangesCouldNotBeSaved"),
       );
     }
   }

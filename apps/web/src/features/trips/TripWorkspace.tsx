@@ -8,6 +8,7 @@ import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { TravelerProfileSection } from "./TravelerProfileSection";
+import { TripInstructions } from "./TripInstructions";
 import { TripTickets } from "./TripTickets";
 import { TripTransportSection } from "./TripTransportSection";
 import { TripTravelDetails } from "./TripTravelDetails";
@@ -69,6 +70,7 @@ export function TripWorkspace({
       <Suspense fallback={null}>
         <RoomConsentAlert tripId={tripId} userId={userId} />
       </Suspense>
+      <TripInstructions tripId={tripId} />
 
       <TravelerProfileSection
         tripId={tripId}
@@ -93,7 +95,7 @@ export function TripWorkspace({
         onSaved={() => setIsProfileEditorOpen(false)}
       />
 
-      <TripTravelDetails details={data.details} t={t} />
+      <TripTravelDetails tripId={tripId} details={data.details} t={t} />
       <TripTransportSection tripId={tripId} />
       <TripTickets tripId={tripId} tickets={data.tickets} t={t} />
       <Suspense fallback={<p role="status">{t("loadingRoomAssignments")}</p>}>

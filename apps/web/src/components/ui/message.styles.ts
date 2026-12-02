@@ -5,6 +5,9 @@ export const messageStyles = tv({
   variants: {
     tone: {
       neutral: "bg-surface-muted text-content-muted",
+      info: "border border-border bg-[color-mix(in_srgb,var(--theme-color-accent)_8%,var(--theme-color-surface))] text-content",
+      warning:
+        "border border-warning bg-[color-mix(in_srgb,var(--theme-color-warning)_12%,var(--theme-color-surface))] text-content",
       danger:
         "bg-[color-mix(in_srgb,var(--theme-color-danger),transparent_91%)] text-danger",
       success:

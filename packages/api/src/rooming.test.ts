@@ -146,6 +146,10 @@ it("uses prefilled genders for new placements and leaves missing genders unassig
     }),
   ]);
   expect(plan.missingGender).toBe(1);
+  expect(plan.roomOccupancy).toEqual([
+    { roomId: "room-one", capacity: 2, occupied: 0 },
+    { roomId: "room-two", capacity: 2, occupied: 2 },
+  ]);
   expect(
     await applyRoomAssignmentPlan(database, trip.id, plan.snapshot, "cara"),
   ).toMatchObject({

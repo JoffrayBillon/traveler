@@ -16,6 +16,7 @@ async function invalidateParticipants(
     queryClient.invalidateQueries({ queryKey: queryKeys.transport(tripId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.trainTickets(tripId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.traveler(tripId) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.skiDayThree(tripId) }),
   ]);
 }
 
@@ -72,7 +73,10 @@ export function useSaveParticipantMutation(tripId: string) {
         method: "PUT",
         body: JSON.stringify({
           profile,
-          details,
+          details: {
+            ...details,
+            previousSkiDayThree: participant.skiDayThree ?? false,
+          },
           isVip,
           ...(isManager ? { email, role } : {}),
         }),
