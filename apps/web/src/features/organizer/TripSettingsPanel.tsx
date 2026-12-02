@@ -10,6 +10,7 @@ import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { Form, Input, Label, TextField } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { ProfileDate } from "./ProfileDate";
+import { SkiDayThreeDeadlineSettings } from "./SkiDayThreeDeadlineSettings";
 import { TripLogoSettings } from "./TripLogoSettings";
 import { TripRoomInventorySettings } from "./TripRoomInventorySettings";
 
@@ -58,40 +59,41 @@ export function TripSettingsPanel({ tripId }: { tripId: string }) {
       <Card
         as={Form}
         spacing="compact"
-        arrangement="form"
+        arrangement="stack"
         onSubmit={saveTripName}
       >
-        <TextField
-          className="grid min-w-0 gap-2"
-          value={name}
-          onChange={setName}
-          isRequired
-        >
-          <Label className={textFieldStyles().label()}>{t("tripName")}</Label>
-          <Input className={textFieldStyles().input()} maxLength={120} />
-        </TextField>
-        <ProfileDate
-          label={t("tripEndDate")}
-          description={t("tripEndDateRetentionHint")}
-          value={endsOn}
-          onChange={setEndsOn}
-        />
-        <Button
-          appearance="secondary"
-          type="submit"
-          isDisabled={mutation.isPending}
-        >
-          {t("save")}
-        </Button>
-        {message && (
-          <p
-            className={`${messageStyles()} col-span-full`}
-            role="status"
-            aria-live="polite"
+        <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2">
+          <TextField
+            className="grid min-w-0 gap-2"
+            value={name}
+            onChange={setName}
+            isRequired
           >
-            {message}
-          </p>
-        )}
+            <Label className={textFieldStyles().label()}>{t("tripName")}</Label>
+            <Input className={textFieldStyles().input()} maxLength={120} />
+          </TextField>
+          <ProfileDate
+            label={t("tripEndDate")}
+            description={t("tripEndDateRetentionHint")}
+            value={endsOn}
+            onChange={setEndsOn}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {message && (
+            <p className={messageStyles({ class: "me-auto" })} role="status">
+              {message}
+            </p>
+          )}
+          <Button
+            appearance="secondary"
+            type="submit"
+            isDisabled={mutation.isPending}
+            className="w-full sm:w-auto"
+          >
+            {t("save")}
+          </Button>
+        </div>
       </Card>
       <TripLogoSettings
         key={tripId}
@@ -99,6 +101,7 @@ export function TripSettingsPanel({ tripId }: { tripId: string }) {
         logoVersion={trip?.logoVersion}
       />
       <TripRoomInventorySettings tripId={tripId} />
+      <SkiDayThreeDeadlineSettings key={tripId} tripId={tripId} />
       <Suspense fallback={<p role="status">{t("loadingTransportGroups")}</p>}>
         <TransportGroupSettingsPanel tripId={tripId} />
       </Suspense>

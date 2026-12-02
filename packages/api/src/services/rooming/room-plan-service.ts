@@ -20,6 +20,7 @@ type AssignmentPlan = {
   }[];
   unassignedEligible: number;
   missingGender: number;
+  roomOccupancy: { roomId: string; capacity: number; occupied: number }[];
 };
 
 export function previewRoomAssignments(database: AppDatabase, tripId: string) {
@@ -251,6 +252,11 @@ async function buildAssignmentPlan(
     snapshot,
     roomsToCreate,
     assignments: plannedAssignments,
+    roomOccupancy: rooms.map(({ id, capacity }) => ({
+      roomId: id,
+      capacity,
+      occupied: occupancy.get(id) ?? 0,
+    })),
     unassignedEligible: eligible.length - plannedAssignments.length,
     missingGender: travelers.filter(
       (traveler) =>

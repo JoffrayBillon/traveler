@@ -69,6 +69,7 @@ export type RoomAssignmentPlan = {
   }[];
   unassignedEligible: number;
   missingGender: number;
+  roomOccupancy: { roomId: string; capacity: number; occupied: number }[];
 };
 
 export type RoomInventoryItem = { capacity: number; quantity: number };

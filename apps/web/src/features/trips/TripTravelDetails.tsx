@@ -1,12 +1,15 @@
 import type { TravelerTripData } from "@traveler/api/trips/trip.types";
 import { Card } from "@traveler/components/ui";
 import type { TFunction } from "i18next";
+import { SkiDayThreeRequest } from "./SkiDayThreeRequest";
 
 export function TripTravelDetails({
   details,
+  tripId,
   t,
 }: {
   details: TravelerTripData["details"];
+  tripId: string;
   t: TFunction;
 }) {
   return (
@@ -27,6 +30,9 @@ export function TripTravelDetails({
               ? t("text2DaySkiPass")
               : ""}
         </p>
+        {details?.activityProfile === "ski" && !details.skiDayThree && (
+          <SkiDayThreeRequest tripId={tripId} />
+        )}
       </Card>
     </div>
   );

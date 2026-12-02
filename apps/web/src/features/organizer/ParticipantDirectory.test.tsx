@@ -16,7 +16,7 @@ describe("ParticipantDirectory", () => {
       email: "alex@example.com",
       role: "traveler",
       gender: "M",
-      genderConfirmed: true,
+      genderConfirmed: false,
       dietaryRequirements: "Végétarien",
       allergens: null,
       profileCompletedAt: "2026-10-30T12:00:00.000Z",
@@ -71,6 +71,8 @@ describe("ParticipantDirectory", () => {
                       lastName: "Martin",
                       email: "lea@example.com",
                       role: "companion",
+                      gender: null,
+                      lastLoginAt: "2026-10-30T12:00:00.000Z",
                       paymentStatus: "unpaid",
                       activityProfile: "spa",
                       transportChoice: "none",
@@ -143,6 +145,43 @@ describe("ParticipantDirectory", () => {
     await user.click(
       screen.getByRole("button", { name: "Réinitialiser les filtres" }),
     );
+    await user.clear(search);
+    await user.click(screen.getByRole("button", { name: /\bSexe\b/i }));
+    await user.click(
+      await screen.findByRole("option", { name: "Non renseigné" }),
+    );
+    expect(screen.getByRole("button", { name: /Léa Martin/ })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Alex Voyageur/ }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: /Statut de connexion/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Jamais connecté" }),
+    );
+    expect(screen.getByText(/Aucun utilisateur ne correspond/)).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: /Statut de connexion/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Déjà connecté" }),
+    );
+    expect(screen.getByRole("button", { name: /Léa Martin/ })).toBeVisible();
+
+    await user.click(
+      screen.getByRole("button", { name: "Réinitialiser les filtres" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: /Statut de connexion/i }),
+    );
+    await user.click(
+      await screen.findByRole("option", { name: "Jamais connecté" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: /Léa Martin/ }),
+    ).not.toBeInTheDocument();
     await user.click(
       await screen.findByRole("button", { name: /Alex Voyageur/ }),
     );

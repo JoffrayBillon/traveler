@@ -72,7 +72,10 @@ export function ParticipantDirectory({
         (filters.role !== "all" && filters.role !== person.role) ||
         (filters.activity !== "all" &&
           filters.activity !== (person.activityProfile ?? "unset")) ||
-        (filters.transport !== "all" && filters.transport !== transport)
+        (filters.transport !== "all" && filters.transport !== transport) ||
+        (filters.gender === "unset" && person.gender != null) ||
+        (filters.signIn !== "all" &&
+          filters.signIn !== (person.lastLoginAt ? "hasSignedIn" : "never"))
       )
         return false;
       return (

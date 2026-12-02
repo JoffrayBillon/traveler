@@ -21,6 +21,8 @@ export const defaultParticipantFilters = {
   role: "all",
   activity: "all",
   transport: "all",
+  gender: "all",
+  signIn: "all",
 };
 
 type Filters = typeof defaultParticipantFilters;
@@ -72,6 +74,19 @@ export function ParticipantFilters({
         ]),
       ],
     },
+    {
+      key: "gender",
+      label: t("sex"),
+      options: [["unset", t("notProvided")]],
+    },
+    {
+      key: "signIn",
+      label: t("participantSignInStatus"),
+      options: [
+        ["never", t("participantNeverSignedIn")],
+        ["hasSignedIn", t("participantHasSignedIn")],
+      ],
+    },
   ];
   if (isManager) {
     fields.unshift({
@@ -87,7 +102,7 @@ export function ParticipantFilters({
   }
   return (
     <div className="grid gap-3">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {fields.map(({ key, label, options }) => (
           <Select
             className="grid min-w-0 gap-2"

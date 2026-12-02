@@ -28,10 +28,24 @@ export function RoomPlanPreview({
       group.travelers.push(assignment);
       groups.set(assignment.roomId, group);
     }
-    return [...groups.values()].sort((left, right) =>
+    return [...groups.entries()].sort(([, left], [, right]) =>
       left.roomName.localeCompare(right.roomName, "fr"),
     );
   }, [plan.assignments]);
+  const occupancyByRoom = new Map(
+    plan.roomOccupancy.map((room) => [room.roomId, room]),
+  );
+  const emptyRooms = plan.roomOccupancy.filter(
+    ({ occupied }) => occupied === 0,
+  );
+  const emptyRoomPlaces = emptyRooms.reduce(
+    (total, room) => total + room.capacity,
+    0,
+  );
+  const freePlaces = plan.roomOccupancy.reduce(
+    (total, room) => total + Math.max(0, room.capacity - room.occupied),
+    0,
+  );
 
   return (
     <Card
@@ -59,26 +73,49 @@ export function RoomPlanPreview({
             })}
           </p>
         )}
+        <p className="text-sm font-semibold">
+          {t("roomPlanFreePlaces", { places: freePlaces })}
+        </p>
+        <p className="text-sm text-content-muted">
+          {t("roomPlanEmptyRooms", {
+            rooms: emptyRooms.length,
+            places: emptyRoomPlaces,
+          })}
+        </p>
       </div>
       {assignmentsByRoom.length ? (
         <ul className="grid max-h-96 gap-2 overflow-y-auto rounded-card border border-border p-2">
-          {assignmentsByRoom.map((group) => (
-            <li
-              key={group.roomName}
-              className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card bg-surface-raised px-3 py-2 text-sm"
-            >
-              <strong>
-                {t("roomAssignmentPreviewLine", { room: group.roomName })}
-              </strong>
-              <span className="text-content-muted">
-                {group.travelers
-                  .map(
-                    (traveler) => `${traveler.firstName} ${traveler.lastName}`,
-                  )
-                  .join(", ")}
-              </span>
-            </li>
-          ))}
+          {assignmentsByRoom.map(([roomId, group]) => {
+            const occupancy = occupancyByRoom.get(roomId);
+            return (
+              <li
+                key={roomId}
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-card bg-surface-raised px-3 py-2 text-sm"
+              >
+                <strong>
+                  {t("roomAssignmentPreviewLine", { room: group.roomName })}
+                </strong>
+                <span className="text-content-muted">
+                  {group.travelers
+                    .map(
+                      (traveler) =>
+                        `${traveler.firstName} ${traveler.lastName}`,
+                    )
+                    .join(", ")}
+                </span>
+                {occupancy && (
+                  <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold">
+                    {t(
+                      occupancy.occupied >= occupancy.capacity
+                        ? "roomPlanFullRoom"
+                        : "roomPlanOccupancy",
+                      occupancy,
+                    )}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-sm text-content-muted">
