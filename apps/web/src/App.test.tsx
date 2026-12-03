@@ -774,10 +774,14 @@ describe("application shell", () => {
     expect(screen.getByText("Forfait ski 3 jours")).toBeInTheDocument();
     expect(await screen.findByText("Paris Ski")).toBeInTheDocument();
     expect(
-      await screen.findByText(/Train · Paris → Moûtiers/),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Bus · Moûtiers → Hôtel")).toBeInTheDocument();
-    expect(screen.getByText("Navette · Hôtel → Moûtiers")).toBeInTheDocument();
+      (await screen.findByText("Train", { selector: "strong" })).closest("li"),
+    ).toHaveTextContent(/07:30Paris.*Moûtiers/);
+    expect(
+      screen.getByText("Bus", { selector: "strong" }).closest("li"),
+    ).toHaveTextContent(/11:00Moûtiers.*11:45Hôtel/);
+    expect(
+      screen.getByText("Navette", { selector: "strong" }).closest("li"),
+    ).toHaveTextContent(/Hôtel.*Moûtiers/);
     expect(
       screen.getByText("Rejoignez le bus devant la sortie de la gare."),
     ).toBeInTheDocument();

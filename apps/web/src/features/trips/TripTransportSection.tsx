@@ -1,12 +1,10 @@
 import { useTripTransportQuery } from "@traveler/api/transport/queries";
 import { Card } from "@traveler/components/ui";
 import { getLocale } from "@traveler/i18n";
-import {
-  formatJourneyDate,
-  transportSegmentLabel,
-} from "@traveler/lib/trip-format";
+import { formatJourneyDate } from "@traveler/lib/trip-format";
 import { useTranslation } from "react-i18next";
 import { CarpoolPreferences } from "./CarpoolPreferences";
+import { TransportSegmentSummary } from "./TransportSegmentSummary";
 
 export function TripTransportSection({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
@@ -40,7 +38,7 @@ export function TripTransportSection({ tripId }: { tripId: string }) {
               </p>
             )}
           </header>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid min-w-0 gap-4 md:grid-cols-2">
             <JourneySummary group={group} direction="outbound" />
             <JourneySummary group={group} direction="return" />
           </div>
@@ -76,46 +74,20 @@ function JourneySummary({
       ? group.outboundMeetingPlace
       : group.returnMeetingPlace;
   return (
-    <section className="grid content-start gap-3 rounded-card border border-border p-4">
+    <section className="grid min-w-0 content-start gap-3 rounded-card border border-border p-4">
       <h5 className="font-semibold">{t(direction)}</h5>
       <div className="grid gap-1 text-sm text-content-muted">
         <p>
           {t("meeting")}: {formatTransportDate(meetingAt, t("toBeConfirmed"))}
         </p>
-        <p>{meetingPlace ?? t("theOrganizersWillAddThisInformation")}</p>
+        <p className="[overflow-wrap:anywhere]">
+          {meetingPlace ?? t("theOrganizersWillAddThisInformation")}
+        </p>
       </div>
       {segments.length ? (
         <ol className="grid gap-3">
           {segments.map((segment) => (
-            <li
-              className="grid gap-1 border-t border-border pt-3"
-              key={segment.id}
-            >
-              <strong>
-                {t(transportSegmentLabel[segment.mode])} · {segment.origin} →{" "}
-                {segment.destination}
-              </strong>
-              <span className="text-sm text-content-muted">
-                {t("departure")}:{" "}
-                {formatTransportDate(segment.departureAt, t("toBeConfirmed"))}
-              </span>
-              {segment.arrivalAt && (
-                <span className="text-sm text-content-muted">
-                  {t("arrival")}:{" "}
-                  {formatTransportDate(segment.arrivalAt, t("toBeConfirmed"))}
-                </span>
-              )}
-              {segment.serviceReference && (
-                <span className="text-sm text-content-muted">
-                  {t("reference")}: {segment.serviceReference}
-                </span>
-              )}
-              {segment.instructions && (
-                <p className="whitespace-pre-wrap break-words text-sm text-content-muted">
-                  {segment.instructions}
-                </p>
-              )}
-            </li>
+            <TransportSegmentSummary key={segment.id} segment={segment} />
           ))}
         </ol>
       ) : (

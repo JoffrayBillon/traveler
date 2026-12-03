@@ -737,6 +737,13 @@ export const fr = {
   deleteTransportGroup: "Supprimer le groupe",
   departure: "Départ",
   departureDateAndTime: "Date et heure de départ",
+  transportOpenCalendar: "Ouvrir le calendrier · {{label}}",
+  transportDateTimeInvalid: "Saisissez une date et une heure valides.",
+  transportArrivalBeforeDeparture:
+    "La date d’arrivée doit être le jour du départ ou après.",
+  transportScheduleInvalid:
+    "Vérifiez les dates et heures signalées avant d’enregistrer.",
+  transportDayOffset: "J+{{days}}",
   destination: "Destination",
   edit: "Modifier",
   editTransportGroup: "Modifier le groupe de transport",
