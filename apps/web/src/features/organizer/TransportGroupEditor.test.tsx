@@ -71,34 +71,59 @@ it("moves an added shuttle before an existing return flight", {
   );
 
   await user.click(screen.getByRole("button", { name: /Ajouter.*retour/i }));
-  const [flight, transfer] = screen.getAllByRole("group", {
-    name: "Retour",
-  });
-  if (!flight || !transfer) throw new Error("Expected two return legs");
-  await user.click(
-    within(transfer).getByRole("button", { name: /Mode de transport/ }),
-  );
+  await user.click(screen.getByRole("button", { name: /Mode de transport/ }));
   await user.click(screen.getByRole("option", { name: "Navette" }));
-  fireEvent.change(
-    within(transfer).getByRole("textbox", { name: "Départ de" }),
-    {
-      target: { value: "Hôtel" },
-    },
-  );
-  fireEvent.change(
-    within(transfer).getByRole("textbox", { name: "Destination" }),
-    {
-      target: { value: "Chambéry" },
-    },
-  );
+  fireEvent.change(screen.getByRole("textbox", { name: "Départ de" }), {
+    target: { value: "Hôtel" },
+  });
+  fireEvent.change(screen.getByRole("textbox", { name: "Destination" }), {
+    target: { value: "Chambéry" },
+  });
 
-  await user.click(
-    within(transfer).getByRole("button", { name: "Monter cette étape" }),
+  await user.click(screen.getByRole("button", { name: "Monter cette étape" }));
+  expect(
+    screen.getAllByRole("button", { name: /^Retour · (Navette|Avion)/ })[0],
+  ).toHaveTextContent("Navette");
+  await user.click(screen.getByRole("button", { name: /^Retour · Navette/ }));
+  expect(screen.queryByRole("textbox", { name: "Destination" })).toBeNull();
+  screen.getByRole("button", { name: /^Retour · Navette/ }).focus();
+  await user.keyboard("{Enter}");
+  const [departureDay] = screen.getAllByRole("spinbutton", {
+    name: /Date et heure de départ/,
+  });
+  if (!departureDay) throw new Error("Missing departure date field");
+  // React Aria gives editable date segments the textbox role on iOS.
+  departureDay.setAttribute("role", "textbox");
+  departureDay.focus();
+  await user.paste("21/02/2027\t18h45");
+  const setData = vi.fn();
+  fireEvent.copy(departureDay, { clipboardData: { setData } });
+  expect(setData).toHaveBeenCalledWith("text/plain", "21/02/2027 18:45");
+  const dates = screen.getByRole("button", {
+    name: /calendrier · Date et heure d’arrivée/,
+  });
+  await user.click(dates);
+  const calendar = screen.getByRole("dialog");
+  expect(within(calendar).getByRole("grid")).toHaveAccessibleName(
+    /février 2027/i,
   );
-  expect(screen.getAllByRole("group", { name: "Retour" })).toEqual([
-    transfer,
-    flight,
-  ]);
+  await waitFor(() => expect(document.activeElement).toHaveTextContent(/^21$/));
+  await user.keyboard("{Escape}");
+  screen
+    .getAllByRole("spinbutton", { name: /Date et heure d’arrivée/ })[0]
+    ?.focus();
+  await user.paste("20/02/2027 20:10");
+  await user.click(screen.getByRole("button", { name: /^Retour · Navette/ }));
+  await user.click(screen.getByRole("button", { name: "Enregistrer" }));
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent(/Vérifiez les dates/);
+  expect(
+    screen.getByText("La date d’arrivée doit être le jour du départ ou après."),
+  ).toBeVisible();
+  screen
+    .getAllByRole("spinbutton", { name: /Date et heure d’arrivée/ })[0]
+    ?.focus();
+  await user.paste("2027-02-22 07:10");
   await user.click(screen.getByRole("button", { name: "Enregistrer" }));
   await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   const options = fetchMock.mock.calls[0]?.[1];
@@ -110,6 +135,8 @@ it("moves an added shuttle before an existing return flight", {
       mode: "shuttle",
       origin: "Hôtel",
       destination: "Chambéry",
+      departureAt: "2027-02-21T18:45",
+      arrivalAt: "2027-02-22T07:10",
     },
     { id: "return", direction: "return", mode: "flight" },
   ]);

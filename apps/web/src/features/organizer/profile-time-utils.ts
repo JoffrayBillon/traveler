@@ -1,18 +1,4 @@
-import {
-  type CalendarDateTime,
-  parseDateTime,
-  parseTime,
-  type Time,
-} from "@internationalized/date";
-
-export function parseDateTimeSafely(value: string): CalendarDateTime | null {
-  if (!value) return null;
-  try {
-    return parseDateTime(value);
-  } catch {
-    return null;
-  }
-}
+import { parseTime, type Time } from "@internationalized/date";
 
 export function parseTimeSafely(value: string): Time | null {
   if (!value) return null;
