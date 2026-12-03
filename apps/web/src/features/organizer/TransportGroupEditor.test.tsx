@@ -92,6 +92,8 @@ it("moves an added shuttle before an existing return flight", {
     name: /Date et heure de départ/,
   });
   if (!departureDay) throw new Error("Missing departure date field");
+  // React Aria gives editable date segments the textbox role on iOS.
+  departureDay.setAttribute("role", "textbox");
   departureDay.focus();
   await user.paste("21/02/2027\t18h45");
   const setData = vi.fn();

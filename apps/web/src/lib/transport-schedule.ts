@@ -21,8 +21,8 @@ export function normalizeTransportDateTime(
   const local = `${date}T${hours.padStart(2, "0")}:${minutes}${seconds}`;
   try {
     parseDateTime(local);
-    if (minimumDate && parseDate(date).compare(minimumDate) < 0)
-      return undefined;
+    const parsedDate = parseDate(date);
+    if (minimumDate && parsedDate.compare(minimumDate) < 0) return undefined;
     return local + offset;
   } catch {
     return undefined;

@@ -74,7 +74,7 @@ export function ProfileDateTime({
             if (
               !parsedValue ||
               !(event.target instanceof Element) ||
-              !event.target.closest('[role="spinbutton"]')
+              !event.target.closest("[data-transport-date-segment]")
             )
               return;
             const text = new Intl.DateTimeFormat(locale, {
@@ -94,7 +94,7 @@ export function ProfileDateTime({
           onPasteCapture={(event) => {
             if (
               !(event.target instanceof Element) ||
-              !event.target.closest('[role="spinbutton"]')
+              !event.target.closest("[data-transport-date-segment]")
             )
               return;
             const pasted = normalizeTransportDateTime(
@@ -109,6 +109,7 @@ export function ProfileDateTime({
           <DateInput className="flex min-w-0 flex-1 flex-wrap items-center gap-x-0.5 px-1 py-2 tabular-nums">
             {(segment) => (
               <DateSegment
+                data-transport-date-segment=""
                 className="rounded-sm px-0.5 outline-none data-[focused]:bg-surface-muted data-[placeholder]:text-content-muted"
                 segment={segment}
               />
