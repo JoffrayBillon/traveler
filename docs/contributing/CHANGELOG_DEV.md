@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Imports — Bound multipart requests and workbook inflation
+
+- Limit workbook requests before form parsing and stream ZIP entries against a shared output budget before loading ExcelJS. Reuse the same reader for legacy, Advango and agency workbooks.
+- Test status: focused import, export, rooming and budget suites and pnpm check run locally. Agency review and a routine Advango import remain pending on Preview.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.

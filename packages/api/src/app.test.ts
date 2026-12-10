@@ -8,6 +8,24 @@ import {
 import { createDatabaseProvider } from "./database";
 
 describe("API boundaries", () => {
+  it.each(["imports/preview", "imports/commit", "rooms/agency-export"])(
+    "limits workbook requests before parsing %s",
+    async (route) => {
+      const app = createApp(
+        () => undefined,
+        () => undefined,
+      );
+      const response = await app.request("/api/trips/synthetic/" + route, {
+        method: "POST",
+        body: new Uint8Array(5 * 1024 * 1024 + 1),
+      });
+      expect(response.status).toBe(413);
+      expect(await response.json()).toEqual({
+        error: "import_file_size_not_allowed",
+      });
+    },
+  );
+
   it("reports liveness without leaking configuration", async () => {
     const getDatabase = vi.fn(() => undefined);
     const app = createApp(getDatabase);
