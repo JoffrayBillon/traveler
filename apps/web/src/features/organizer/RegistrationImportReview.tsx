@@ -36,7 +36,9 @@ export function RegistrationImportReview({
   const visible = rows
     .filter(
       (row) =>
-        (showUnchanged || row.action !== "unchanged") &&
+        (showUnchanged ||
+          row.action !== "unchanged" ||
+          row.preservedActivityProfile) &&
         normalize(`${row.firstName} ${row.lastName} ${row.reference}`).includes(
           query,
         ),
@@ -93,6 +95,24 @@ export function RegistrationImportReview({
                   {importChangeLabel(row.action, t)}
                 </span>
               </div>
+              {row.preservedActivityProfile && (
+                <p className="text-sm text-content-muted">
+                  {t("rosterActivityPreserved", {
+                    current: formatImportReviewValue(
+                      "activityProfile",
+                      row.preservedActivityProfile.current,
+                      t,
+                      i18n.language,
+                    ),
+                    file: formatImportReviewValue(
+                      "activityProfile",
+                      row.preservedActivityProfile.file,
+                      t,
+                      i18n.language,
+                    ),
+                  })}
+                </p>
+              )}
               {row.values.length > 0 && (
                 <dl className="grid gap-2 text-sm">
                   {row.values.map(({ field, before, after }) => (

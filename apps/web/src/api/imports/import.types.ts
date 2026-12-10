@@ -52,6 +52,10 @@ export type ImportPreview = {
     row: number | null;
     firstName: string;
     lastName: string;
+    preservedActivityProfile?: {
+      current: "ski" | "spa" | null;
+      file: "ski" | "spa";
+    };
     values: {
       field: string;
       before: ImportReviewValue;
