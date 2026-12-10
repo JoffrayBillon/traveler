@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
 import { createDatabaseClient, getDatabaseErrorCode } from "./database";
+import { migrateTraveler } from "./migrate-traveler";
 import * as schema from "./schema";
 
 const client = createDatabaseClient();
@@ -9,9 +9,7 @@ if (!client) {
   process.exitCode = 1;
 } else {
   try {
-    await migrate(drizzle({ client, schema }), {
-      migrationsFolder: "./drizzle",
-    });
+    await migrateTraveler(drizzle({ client, schema }), "./drizzle");
     console.info("Database migrations applied.");
   } catch (error) {
     const code = getDatabaseErrorCode(error);

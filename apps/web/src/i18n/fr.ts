@@ -90,6 +90,123 @@ export const fr = {
   trainTicketPublishFailed: "Impossible de publier la répartition.",
   trainTicketPublish: "Publier les attributions",
   trainTicketSeatLabel: "Place de train · {{seat}}",
+  trainTicketManagedByStaff:
+    "Le billet de transport est géré par l’équipe du voyage.",
+  trainTicketNotYetAvailable:
+    "Votre billet de transport sera disponible ici lorsqu’il sera publié.",
+  trainTicketManualPool: "Stock manuel de places (outil de secours)",
+  trainTicketImportTitle: "Importer des billets PDF",
+  trainTicketImportDescription:
+    "Ajoutez un ou plusieurs PDF pour ce segment. Les billets détectés restent en aperçu jusqu’à leur publication par un organisateur.",
+  trainTicketImportCoverage: "Couverture des billets",
+  trainTicketImportExpected: "Voyageurs attendus",
+  trainTicketImportPublished: "Billets publiés",
+  trainTicketImportReady: "Prêts à publier",
+  trainTicketImportMissing: "Billets manquants",
+  trainTicketImportMissingList: "Voyageurs encore sans billet",
+  trainTicketImportDropLabel: "Déposer les PDF des billets",
+  trainTicketImportDropHint:
+    "Ajoutez plusieurs fichiers PDF pour ce train. Taille maximale : 4 Mo par fichier.",
+  trainTicketImportQueue: "Fichiers prêts à importer",
+  trainTicketImportQueued: "En attente",
+  trainTicketImportFileUploading: "Analyse en cours",
+  trainTicketImportFileFailedStatus: "Échec — nouvelle tentative possible",
+  trainTicketImportUpload: "Analyser les fichiers",
+  trainTicketImportUploadProgress: "Analyse du fichier {{done}} sur {{total}}…",
+  trainTicketImportInvalidPdf: "Seuls les fichiers PDF peuvent être importés.",
+  trainTicketImportFileTooLarge:
+    "Le fichier dépasse la taille maximale autorisée de 4 Mo.",
+  trainTicketImportFailed:
+    "Impossible d’analyser ce fichier. Réessayez ou choisissez un autre PDF.",
+  trainTicketImportChanged:
+    "Les données ont changé. Actualisez l’aperçu avant de continuer.",
+  trainTicketImportConflict:
+    "Ce fichier contient des billets déjà importés ou incompatibles avec ce segment.",
+  trainTicketImportUnavailable: "Impossible de charger les imports de billets.",
+  trainTicketImportRemoveDraft: "Supprimer le brouillon",
+  trainTicketImportDocument: "Document {{name}}",
+  trainTicketImportItemCount: "{{count}} billets détectés",
+  trainTicketImportNoItems: "Aucun billet n’a été détecté dans ce document.",
+  trainTicketImportPages: "Pages {{pages}}",
+  trainTicketImportPreviewPdf: "Voir les pages du billet",
+  trainTicketImportUnrecognizedItem: "Billet à vérifier",
+  trainTicketImportClassification: "Type de billet",
+  trainTicketImportKindNamed: "Billet nominatif",
+  trainTicketImportKindTransferable: "Place transférable",
+  trainTicketImportKindCollective: "Billet collectif",
+  trainTicketImportKindIgnored: "Ignorer ce document",
+  trainTicketImportKindDetected: "Détection automatique",
+  trainTicketImportAssignTraveler: "Voyageur concerné",
+  trainTicketImportCollectiveTravelers:
+    "Voyageurs couverts par le billet collectif",
+  trainTicketImportCollectiveCapacity: "Nombre de places couvertes",
+  trainTicketImportSaveCollective: "Enregistrer les voyageurs et la capacité",
+  trainTicketImportTransferableHint:
+    "La place sera attribuée automatiquement selon l’ordre des chambres au moment de la publication.",
+  trainTicketImportNeedsReview: "Vérifiez ce billet avant publication.",
+  trainTicketImportIssueDuplicateTicket:
+    "Ce numéro de billet apparaît plusieurs fois.",
+  trainTicketImportIssueSegmentMismatch:
+    "Ce billet semble correspondre à un autre trajet.",
+  trainTicketImportIssueTravelerUnavailable:
+    "Le voyageur détecté n’est pas disponible sur ce segment.",
+  trainTicketImportIssueUnassigned:
+    "Aucun voyageur admissible n’a été attribué à ce billet.",
+  trainTicketImportIssueUnrecognized:
+    "Le billet n’a pas pu être identifié automatiquement.",
+  trainTicketImportIssueMultipleTickets:
+    "Plusieurs billets semblent correspondre au même voyageur.",
+  trainTicketImportIssueCollectiveUnconfirmed:
+    "Confirmez les voyageurs et le nombre de places couverts.",
+  trainTicketImportPublish: "Publier les billets prêts",
+  trainTicketImportPublishTitle: "Publier les billets prêts ?",
+  trainTicketImportPublishConfirmation:
+    "{{ready}} billet(s) prêt(s) seront publiés. {{missing}} voyageur(s) resteront sans billet publié. Les éléments en vérification seront conservés dans l’aperçu.",
+  trainTicketImportPublishReady: "Confirmer la publication",
+  trainTicketImportPartialAllowed:
+    "La publication partielle est possible ; les éléments à vérifier resteront en brouillon.",
+  trainTicketImportCarrier: "Compagnie",
+  trainTicketCarrierInoui: "TGV INOUI",
+  trainTicketCarrierLyria: "TGV Lyria",
+  trainTicketCarrierOuigo: "OUIGO",
+  trainTicketCarrierTrenitalia: "Trenitalia",
+  trainTicketCarrierTer: "TER",
+  trainTicketImportReservation: "Réservation",
+  trainTicketImportService: "Train",
+  trainTicketImportCarriage: "Voiture",
+  trainTicketImportSeat: "Place",
+  trainTicketImportStatus: "État",
+  trainTicketImportStatusReady: "Prêt à publier",
+  trainTicketImportStatusReview: "À vérifier",
+  trainTicketImportStatusPublished: "Publié",
+  trainTicketImportStatusIgnored: "Ignoré",
+  trainTicketImportTicketNumber: "Numéro du billet",
+  trainTicketImportDocumentPublished:
+    "Tous les billets du document sont publiés",
+  trainTicketImportDocumentReview: "Document à vérifier",
+  trainTicketImportDocumentReady: "Document prêt à publier",
+  trainTicketImportDocumentIgnored: "Document ignoré",
+  trainTicketImportDownloadSource: "Télécharger le PDF d’origine",
+  trainTicketImportUpdateFailed:
+    "Impossible d’enregistrer cette correction. Réessayez.",
+  trainTicketImportRemoveTitle: "Supprimer le brouillon ?",
+  trainTicketImportRemoveConfirmation:
+    "Le document {{name}} et ses billets non publiés seront définitivement supprimés.",
+  trainTicketImportRemoveFailed: "Impossible de supprimer ce brouillon.",
+  trainTicketImportWithdraw: "Retirer le document",
+  trainTicketImportWithdrawTitle: "Retirer ce document publié ?",
+  trainTicketImportWithdrawConfirmation:
+    "Le document {{name}} sera retiré et les billets déjà publiés qu’il contient ne seront plus accessibles aux voyageurs.",
+  trainTicketImportWithdrawalChanged:
+    "L’état du document a changé. Actualisez la page et vérifiez ses billets avant de confirmer le retrait.",
+  trainTicketImportRetryFailed: "Réessayer les fichiers en échec",
+  trainTicketImportDuplicateFile:
+    "{{name}} a déjà été importé. Le fichier existant est conservé.",
+  trainTicketImportExpandItems: "Afficher les {{count}} billets",
+  trainTicketImportCollapseItems: "Réduire la liste des billets",
+  trainTicketGroup: "Transport groupé",
+  trainTicketDirection: "Trajet",
+  chooseFiles: "Choisir des fichiers",
   transportGroupHasTrainTickets:
     "Retirez les billets du train avant de supprimer cette étape ou de changer son sens ou son mode.",
   legalIntro:
@@ -103,14 +220,18 @@ export const fr = {
     "Traveler utilise un cookie de session pour maintenir votre connexion et mémorise vos préférences de langue et d’apparence dans votre navigateur.",
   legalDataAccessTitle: "Qui peut accéder à vos données",
   legalDataAccessDescription:
-    "Les gestionnaires et accompagnateurs accèdent aux données du séjour selon leurs rôles. Les voyageurs peuvent voir les noms dans le plan de chambres et, le cas échéant, dans la liste des conducteurs de covoiturage. L’agence de voyages reçoit les informations nécessaires à la répartition des chambres et du transport.",
+    "Les gestionnaires et accompagnateurs accèdent aux données du séjour selon leurs rôles. Les voyageurs peuvent voir les noms dans le plan de chambres et, le cas échéant, dans la liste des conducteurs de covoiturage.",
+  legalAgencyDescription:
+    "L’agence de voyages reçoit le fichier de répartition des chambres. Il contient les noms, le téléphone, les chambres, les activités, les informations de transport, les besoins alimentaires, les allergènes et les commentaires nécessaires au séjour. L’agence utilise ces données pour organiser le séjour, notamment les listes destinées aux hébergements. Les coordonnées des contacts d’urgence restent dans Traveler.",
   legalProvidersDescription:
-    "Vercel héberge le site et les titres de transport, Turso héberge la base de données et Brevo transmet les e-mails de connexion.",
+    "Vercel héberge le site et le stockage privé des billets. Les fonctions de Traveler sont configurées pour s’exécuter à Paris. Turso héberge la base de données. Brevo envoie les e-mails de connexion et indique héberger ses bases dans l’Union européenne.",
+  legalProviderRegionsDescription:
+    "Les régions de stockage des fichiers, de la base et des sauvegardes sont distinctes du réglage qui sélectionne la région des fonctions. Vous pouvez demander à l’organisateur les informations sur ces traitements et les garanties applicables.",
   legalRetentionTitle: "Conservation des données",
   legalTripRetentionDescription:
     "À partir de 90 jours après la date de fin enregistrée, la purge quotidienne de Traveler supprime les données personnelles du séjour. Cela comprend les inscriptions, les fiches voyageurs, les contacts d’urgence, les affectations, l’historique des chambres et les titres de transport.",
   legalAccountRetentionDescription:
-    "Votre compte, vos sessions et vos liens de connexion sont également supprimés si votre compte n’est plus rattaché à un autre séjour. Les copies de documents déjà téléchargées ou transmises hors de Traveler suivent les règles de conservation de leurs destinataires.",
+    "Votre compte, vos sessions et vos liens de connexion sont également supprimés si votre compte n’est plus rattaché à un autre séjour. La purge ne touche pas aux copies déjà téléchargées ou transmises à l’agence et aux hébergements. Pour connaître la durée de conservation de ces copies ou demander leur effacement, contactez l’organisateur de votre voyage.",
   legalRightsTitle:
     "Exercer vos droits et demander la suppression de votre compte",
   legalRightsDescription:

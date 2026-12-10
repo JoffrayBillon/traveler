@@ -66,11 +66,24 @@ describe("application shell", () => {
       screen.getByText(/90 jours.+supprime les données personnelles/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/contactez l’organisateur de votre voyage/i),
+      screen.getByText(
+        /contactez l’organisateur de votre voyage par le canal/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/droit d’introduire une réclamation auprès de la CNIL/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/reçoit le fichier de répartition des chambres/i),
+    ).toHaveTextContent(/contacts d’urgence restent dans Traveler/i);
+    expect(
+      screen.getByText(
+        /fonctions de Traveler sont configurées pour s’exécuter à Paris/i,
+      ),
+    ).toHaveTextContent(/Turso héberge la base de données/i);
+    expect(
+      screen.getByText(/copies déjà téléchargées ou transmises/i),
+    ).toHaveTextContent(/demander leur effacement/i);
     const linkDestinations = screen
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
@@ -369,7 +382,11 @@ describe("application shell", () => {
     vi.stubGlobal("fetch", fetchMock);
     window.history.pushState({}, "", "/trips/trip-1/organize");
     render(<App />);
-    expect(await screen.findByText("Participants au total")).toBeVisible();
+    expect(
+      await screen.findByText("Participants au total", undefined, {
+        timeout: 3_000,
+      }),
+    ).toBeVisible();
     await user.click(
       await screen.findByRole("tab", { name: "Voyageurs et utilisateurs" }),
     );
@@ -763,7 +780,11 @@ describe("application shell", () => {
     await user.click(await screen.findByRole("link", { name: /Ski 2027/ }));
 
     expect(
-      await screen.findByRole("heading", { name: "Votre séjour" }),
+      await screen.findByRole(
+        "heading",
+        { name: "Votre séjour" },
+        { timeout: 3_000 },
+      ),
     ).toBeInTheDocument();
     expect(document.title).toBe("Ski 2027 · Traveler");
     expect(

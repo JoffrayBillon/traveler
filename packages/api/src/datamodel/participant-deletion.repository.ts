@@ -2,6 +2,7 @@ import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { AppDatabase } from "../auth";
 import * as schema from "../schema";
 import { revokeMagicLinksForAddress } from "./magic-link.repository";
+import { eraseParticipantAssistance } from "./participant-assistance.repository";
 import { refreshRoomComposition } from "./traveler.repository";
 
 type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
@@ -67,6 +68,10 @@ export async function deleteTripParticipantData(
       .where(and(eq(table.tripId, tripId), eq(table.userId, userId)));
   }
 
+  await eraseParticipantAssistance(transaction, {
+    tripIds: [tripId],
+    userIds: [userId],
+  });
   await removeRoomReferences(transaction, tripId, userId);
   await transaction
     .delete(schema.tripMemberships)
@@ -211,6 +216,7 @@ export async function deleteAccountWithoutMemberships(
     .where(eq(schema.tripMemberships.userId, userId))
     .limit(1);
   if (otherMembership) return [];
+  await eraseParticipantAssistance(transaction, { userIds: [userId] });
 
   // A roster cancellation removes membership but can leave tickets and carpool references.
   const blobPaths = await queueTicketDeletion(transaction, userId);

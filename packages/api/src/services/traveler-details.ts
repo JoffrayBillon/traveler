@@ -8,6 +8,7 @@ import {
   saveTravelerCarpoolPreferences,
   saveTravelerDetails,
 } from "../datamodel/traveler.repository";
+import { getTripWriteDenial } from "../datamodel/trip-membership.repository";
 import { parsePersonalPhone } from "./personal-phone";
 import {
   synchronizeDepartureTimes,
@@ -28,12 +29,20 @@ export async function updateTravelerDetails(
   tripId: string,
   userId: string,
   input: TravelerDetailsInput,
-  previousSkiDayThree?: boolean,
+  previousSkiDayThree: boolean | undefined,
+  actorId: string,
 ) {
   const details = synchronizeDepartureTimes(input);
   const error = validateTravelerDetails(details);
   if (error) return { ok: false as const, error };
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "staff",
+    );
+    if (denial) return { ok: false as const, error: denial };
     const option = await prepareSkiDayThreeStaffWrite(
       transaction,
       tripId,
@@ -165,7 +174,8 @@ export async function renameTrip(
   database: AppDatabase,
   tripId: string,
   value: unknown,
-  endsOnValue?: unknown,
+  endsOnValue: unknown,
+  actorId: string,
 ) {
   if (typeof value !== "string" || !value.trim() || value.trim().length > 120)
     return { ok: false as const, error: "invalid_trip_name" };
@@ -183,6 +193,15 @@ export async function renameTrip(
     endsOn = endsOnValue;
   }
   const name = value.trim();
-  await persistTripName(database, tripId, name, endsOn);
-  return { ok: true as const, name, endsOn };
+  return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "manager",
+    );
+    if (denial) return { ok: false as const, error: denial };
+    await persistTripName(transaction, tripId, name, endsOn);
+    return { ok: true as const, name, endsOn };
+  });
 }

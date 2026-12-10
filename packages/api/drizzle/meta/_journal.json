@@ -148,6 +148,27 @@
       "when": 1796248881632,
       "tag": "0020_ski_day_three_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796891876977,
+      "tag": "0021_participant_assistance",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796910870707,
+      "tag": "0022_advanced_train_ticket_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1796910871695,
+      "tag": "0023_deletion_queue_age",
+      "breakpoints": true
     }
   ]
 }

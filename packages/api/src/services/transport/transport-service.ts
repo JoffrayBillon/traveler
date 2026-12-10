@@ -6,6 +6,7 @@ import {
   saveTransportGroup,
   setParticipantTransportInTransaction,
 } from "../../datamodel/transport.repository";
+import { getTripWriteDenial } from "../../datamodel/trip-membership.repository";
 import { transportSegmentModes } from "../../schema";
 import { reconcileTrainTicketSeats } from "../tickets/train-ticket-pool";
 
@@ -48,6 +49,7 @@ export async function saveTransportGroupService(
   database: AppDatabase,
   tripId: string,
   payload: unknown,
+  actorId: string,
   groupId?: string,
 ) {
   const parsed = groupSchema.safeParse(payload);
@@ -70,6 +72,7 @@ export async function saveTransportGroupService(
         }),
       ),
     },
+    actorId,
     groupId,
   );
   if ("error" in result) return { ok: false as const, error: result.error };
@@ -101,6 +104,13 @@ export async function setParticipantTransportService(
   const choice = input.choice;
   const groupId = typeof input.groupId === "string" ? input.groupId : null;
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const result = await setParticipantTransportInTransaction(
       transaction,
       tripId,
@@ -149,6 +159,7 @@ export function deleteTransportGroupService(
   database: AppDatabase,
   tripId: string,
   groupId: string,
+  actorId: string,
 ) {
-  return deleteTransportGroup(database, tripId, groupId);
+  return deleteTransportGroup(database, tripId, groupId, actorId);
 }

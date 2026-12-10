@@ -372,9 +372,12 @@ async function applyParticipantEditorUpdate(
         tripId,
         userId,
         nextEmail,
+        actorUserId,
       );
       if (emailResult.status === "email_in_use")
         throw new ParticipantEditorError("email_in_use");
+      if (emailResult.status === "forbidden")
+        throw new ParticipantEditorError("forbidden");
       if (emailResult.status === "not_found")
         throw new ParticipantEditorError("not_found");
     }

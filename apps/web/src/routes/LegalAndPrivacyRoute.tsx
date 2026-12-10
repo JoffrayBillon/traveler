@@ -34,7 +34,9 @@ export function LegalAndPrivacyRoute() {
             {t("legalDataAccessTitle")}
           </h2>
           <p>{t("legalDataAccessDescription")}</p>
+          <p>{t("legalAgencyDescription")}</p>
           <p>{t("legalProvidersDescription")}</p>
+          <p>{t("legalProviderRegionsDescription")}</p>
         </section>
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold text-content">

@@ -9,6 +9,7 @@ import {
   text,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { TrainTicketImportItem } from "./services/tickets/train-ticket-import.types";
 
 export const trips = sqliteTable(
   "trips",
@@ -426,6 +427,7 @@ export const pendingTicketBlobDeletions = sqliteTable(
   {
     blobPath: text("blob_path").primaryKey().notNull(),
     availableAt: integer("available_at").default(0).notNull(),
+    queuedAt: integer("queued_at").$defaultFn(() => Date.now()),
   },
 );
 
@@ -721,6 +723,11 @@ export const trainTicketDocuments = sqliteTable(
     blobPath: text("blob_path").notNull(),
     originalName: text("original_name").notNull(),
     size: integer("size").notNull(),
+    importHash: text("import_hash"),
+    importJourney: text("import_journey"),
+    importItems: text("import_items", { mode: "json" }).$type<
+      TrainTicketImportItem[]
+    >(),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -730,6 +737,11 @@ export const trainTicketDocuments = sqliteTable(
       table.tripId,
       table.segmentId,
       table.id,
+    ),
+    uniqueIndex("train_ticket_documents_import_hash_unique").on(
+      table.tripId,
+      table.segmentId,
+      table.importHash,
     ),
   ],
 );
@@ -743,6 +755,11 @@ export const trainTicketSeats = sqliteTable(
     documentId: text("document_id").notNull(),
     label: text("label").notNull(),
     position: integer("position").notNull(),
+    importItemId: text("import_item_id"),
+    pageNumbers: text("page_numbers", { mode: "json" }).$type<number[]>(),
+    allocation: text("allocation", { enum: ["pool", "named", "collective"] })
+      .notNull()
+      .default("pool"),
     roomId: text("room_id").references(() => rooms.id, {
       onDelete: "set null",
     }),
@@ -780,6 +797,35 @@ export const trainTicketSeats = sqliteTable(
         trainTicketDocuments.id,
       ],
     }).onDelete("cascade"),
+  ],
+);
+
+export const participantAssistance = sqliteTable(
+  "participant_assistance",
+  {
+    id: text("id").primaryKey().notNull(),
+    tripId: text("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetUserId: text("target_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["copied_link", "email_change"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    redeemedAt: integer("redeemed_at", { mode: "timestamp_ms" }),
+    verificationId: text("verification_id"),
+    sessionId: text("session_id"),
+    openedByIssuer: integer("opened_by_issuer", { mode: "boolean" }),
+  },
+  (record) => [
+    index("participant_assistance_trip_index").on(record.tripId),
+    uniqueIndex("participant_assistance_verification_unique").on(
+      record.verificationId,
+    ),
+    uniqueIndex("participant_assistance_session_unique").on(record.sessionId),
   ],
 );
 

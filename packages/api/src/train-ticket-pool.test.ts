@@ -82,7 +82,8 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
     const alex = rosterRow("Alex");
     const bea = rosterRow("Bea");
     const chris = rosterRow("Chris");
-    await importValidatedRoster(database, tripId, [alex, bea]);
+    const dan = rosterRow("Dan");
+    await importValidatedRoster(database, tripId, [alex, bea, dan]);
     async function userFor(email: string) {
       const [user] = await database
         .select()
@@ -93,24 +94,31 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
     }
 
     const links = new Map<string, string>();
+    const sendEmail = vi.fn(async (email: string, url: string) => {
+      links.set(email, url);
+    });
     const backgroundTasks: Promise<unknown>[] = [];
+    const magicLinkCapture = createMagicLinkCapture();
     const services = {
       client,
       database,
-      auth: createAuth(database, authentication, async (email, url) => {
-        links.set(email, url);
-      }),
+      auth: createAuth(database, authentication, sendEmail, magicLinkCapture),
       scheduleBackgroundTask: (task: Promise<unknown>) => {
         backgroundTasks.push(task);
       },
-      magicLinkCapture: createMagicLinkCapture(),
+      magicLinkCapture,
     };
-    const put = vi.fn().mockResolvedValue(undefined);
-    const del = vi.fn().mockResolvedValue(undefined);
-    const get = vi.fn(async () => ({
-      statusCode: 200,
-      stream: new Blob(["%PDF-1.7"]).stream(),
-    }));
+    const files = new Map<string, File>();
+    const put = vi.fn(async (path: string, file: File) => {
+      files.set(path, file);
+    });
+    const del = vi.fn(async (path: string) => {
+      files.delete(path);
+    });
+    const get = vi.fn(async (path: string) => {
+      const file = files.get(path);
+      return file ? { statusCode: 200, stream: file.stream() } : null;
+    });
     const app = createApp(
       () => client,
       () => services,
@@ -129,6 +137,9 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
       await Promise.all(backgroundTasks.splice(0));
       const link = links.get(email);
       if (!link) throw new Error("Missing sign-in link");
+      return redeemLink(link);
+    }
+    async function redeemLink(link: string) {
       const response = await app.request(link, {
         method: "POST",
         headers: { Origin: origin },
@@ -140,6 +151,7 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
     }
     const managerCookie = await signIn(manager.email);
     const alexCookie = await signIn(alex.email);
+    const danCookie = await signIn(dan.email);
     const base = `/api/trips/${tripId}`;
     const pool = `${base}/train-tickets/paris-outbound`;
     const managerHeaders = {
@@ -175,17 +187,29 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
     await move(alexId);
     await move(beaId);
 
-    const form = new FormData();
-    form.set(
-      "file",
-      new File(["%PDF-1.7"], "group.pdf", { type: "application/pdf" }),
+    const groupPdf = "%PDF-1.7\n% TRAIN GROUP FIXTURE";
+    const individualPdf = "%PDF-1.7\n% TRAIN INDIVIDUAL FIXTURE";
+    async function uploadGroup() {
+      const form = new FormData();
+      form.set(
+        "file",
+        new File([groupPdf], "group.pdf", { type: "application/pdf" }),
+      );
+      form.set("seats", "Voiture 4, place 12\nVoiture 4, place 13");
+      return app.request(`${pool}/documents`, {
+        method: "POST",
+        headers: { Cookie: managerCookie },
+        body: form,
+      });
+    }
+    put.mockRejectedValueOnce(new Error("Synthetic storage outage"));
+    expect((await uploadGroup()).status).toBe(503);
+    expect(await database.select().from(schema.trainTicketDocuments)).toEqual(
+      [],
     );
-    form.set("seats", "Voiture 4, place 12\nVoiture 4, place 13");
-    const upload = await app.request(`${pool}/documents`, {
-      method: "POST",
-      headers: { Cookie: managerCookie },
-      body: form,
-    });
+    expect(await database.select().from(schema.trainTicketSeats)).toEqual([]);
+    expect(files.size).toBe(0);
+    const upload = await uploadGroup();
     expect(upload.status).toBe(201);
     const { documentId } = (await upload.json()) as { documentId: string };
     const ticketPath = `${base}/tickets/${documentId}`;
@@ -231,7 +255,68 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
         .status,
     ).toBe(200);
 
-    await importValidatedRoster(database, tripId, [bea, chris]);
+    const individual = new FormData();
+    individual.set("kind", "outbound");
+    individual.set(
+      "file",
+      new File([individualPdf], "individual.pdf", { type: "application/pdf" }),
+    );
+    const individualUpload = await app.request(
+      `${base}/travelers/${beaId}/tickets`,
+      {
+        method: "POST",
+        headers: { Cookie: managerCookie },
+        body: individual,
+      },
+    );
+    expect(individualUpload.status).toBe(201);
+    const { ticketId } = (await individualUpload.json()) as {
+      ticketId: string;
+    };
+    const individualPath = `${base}/tickets/${ticketId}`;
+
+    sendEmail.mockRejectedValue(new Error("Synthetic email outage"));
+    const sentBeforeRescue = sendEmail.mock.calls.length;
+    const rescue = await app.request(
+      `${base}/participants/${beaId}/login-link`,
+      {
+        method: "POST",
+        headers: { Cookie: managerCookie, Origin: origin },
+      },
+    );
+    expect(rescue.status).toBe(200);
+    const { link } = (await rescue.json()) as { link: string };
+    const beaCookie = await redeemLink(link);
+    expect(sendEmail).toHaveBeenCalledTimes(sentBeforeRescue);
+    sendEmail.mockImplementation(async (email, url) => {
+      links.set(email, url);
+    });
+
+    const groupDownload = await app.request(ticketPath, {
+      headers: { Cookie: beaCookie },
+    });
+    expect(groupDownload.status).toBe(200);
+    expect(await groupDownload.text()).toBe(groupPdf);
+    const individualDownload = await app.request(individualPath, {
+      headers: { Cookie: beaCookie },
+    });
+    expect(individualDownload.status).toBe(200);
+    expect(individualDownload.headers.get("content-disposition")).toContain(
+      "individual.pdf",
+    );
+    expect(await individualDownload.text()).toBe(individualPdf);
+
+    for (const [path, cookie] of [
+      [ticketPath, danCookie],
+      [individualPath, danCookie],
+      [individualPath, alexCookie],
+    ] as const) {
+      expect(
+        (await app.request(path, { headers: { Cookie: cookie } })).status,
+      ).toBe(404);
+    }
+
+    await importValidatedRoster(database, tripId, [bea, chris, dan]);
     const chrisId = await userFor(chris.email);
     await setTransport(chrisId, "ski-lyon");
     await move(chrisId);
@@ -264,8 +349,8 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
       (await app.request(ticketPath, { headers: { Cookie: chrisCookie } }))
         .status,
     ).toBe(200);
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(del).not.toHaveBeenCalled();
+    expect(put).toHaveBeenCalledTimes(3);
+    expect(del).toHaveBeenCalledTimes(1);
     await database
       .update(schema.trips)
       .set({ endsOn: "2020-01-01" })
@@ -275,11 +360,12 @@ it("publishes group seats and transfers a cancelled traveler's seat to a compati
     });
     expect(await purge.json()).toEqual({
       purgedTrips: 1,
-      deleted: 1,
+      deleted: 2,
       failed: 0,
     });
     expect(await database.select().from(schema.trainTicketSeats)).toEqual([]);
-    expect(del).toHaveBeenCalledTimes(1);
+    expect(del).toHaveBeenCalledTimes(3);
+    expect(files.size).toBe(0);
   } finally {
     await client.close();
   }

@@ -81,8 +81,17 @@ export function registerRoomManagementEndpoints(
       services.database,
       tripId,
       inventory as { capacity: number; quantity: number }[],
+      session.user.id,
     );
-    if ("error" in result) return context.json({ error: result.error }, 409);
+    if ("error" in result)
+      return context.json(
+        { error: result.error },
+        result.error === "not_found"
+          ? 404
+          : result.error === "forbidden"
+            ? 403
+            : 409,
+      );
     return context.json(result);
   });
 
@@ -138,7 +147,15 @@ export function registerRoomManagementEndpoints(
       snapshot,
       session.user.id,
     );
-    if ("error" in result) return context.json({ error: result.error }, 409);
+    if ("error" in result)
+      return context.json(
+        { error: result.error },
+        result.error === "not_found"
+          ? 404
+          : result.error === "forbidden"
+            ? 403
+            : 409,
+      );
     return context.json(result);
   });
 
@@ -173,7 +190,6 @@ export function registerRoomManagementEndpoints(
       context.req.param("roomId"),
       session.user.id,
       locked,
-      actor.role !== "traveler",
     );
     if (result.error === "not_found")
       return context.json({ error: result.error }, 404);
@@ -240,6 +256,8 @@ export function registerRoomManagementEndpoints(
       );
       if (result.error === "not_found")
         return context.json({ error: result.error }, 404);
+      if (result.error === "forbidden")
+        return context.json({ error: result.error }, 403);
       if (
         result.error === "room_capacity_exceeded" ||
         result.error === "room_composition_changed"
@@ -276,6 +294,8 @@ export function registerRoomManagementEndpoints(
       );
       if (result.error === "not_found")
         return context.json({ error: result.error }, 404);
+      if (result.error === "forbidden")
+        return context.json({ error: result.error }, 403);
       if (result.error === "room_composition_changed")
         return context.json({ error: result.error }, 409);
       return context.json(result);
