@@ -45,6 +45,11 @@
 - Match the file signature to the declared PDF, JPEG or PNG media type before storing individual tickets.
 - Test status: API, image and ticket fixtures and pnpm check run locally. Mobile Preview confirmation pending.
 
+## 2026-12-10 — Web — Add anti-framing and observe CSP
+
+- Send anti-framing on HTML routes and add a report-only content policy for Preview validation.
+- Test status: Vercel route matching and pnpm check run locally. Served headers and content-policy verification pending on Preview.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
