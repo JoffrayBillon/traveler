@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — API — Update the Vercel Functions integration
+
+- Update the direct Functions package to remove one affected Zod path through its older OIDC dependency tree. No forced transitive resolution is used.
+- Test status: dependency audit comparison, frozen install and pnpm check run locally. The remaining production advisories require separate qualification.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
