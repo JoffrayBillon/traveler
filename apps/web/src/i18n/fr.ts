@@ -27,7 +27,9 @@ export const fr = {
   detailedTransportMappingDescription:
     "Choisissez un groupe existant pour chaque ville du fichier. Le choix s’applique aux inscriptions validées sans transport configuré.",
   rosterReviewDescription:
-    "Ce fichier est un instantané complet. Les références absentes sont annulées, et la place en chambre est libérée si la personne n’a plus d’inscription active.",
+    "Pour une référence déjà importée, seuls le statut et les montants du paiement sont actualisés. Les références absentes sont annulées, et la place en chambre est libérée si la personne n’a plus d’inscription active.",
+  rosterActivityPreserved:
+    "Déclinaison conservée : {{current}}. Le fichier indique {{file}}.",
   orderReviewDescription:
     "Les valeurs proposées tiennent compte des données déjà renseignées et conservées.",
   searchImportRows: "Rechercher par nom ou référence",

@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Imports — Preserve existing validated registrations
+
+- Update payment status and amounts on matched references, preserve traveler information, and show ignored activity differences alongside the changes awaiting confirmation.
+- Test status: `pnpm check` passed. Tests cover organizer edits, payment diffs, repeated snapshots, cancellations, detailed orders imported first, and the review display.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.

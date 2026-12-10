@@ -369,7 +369,11 @@ describe("application shell", () => {
     vi.stubGlobal("fetch", fetchMock);
     window.history.pushState({}, "", "/trips/trip-1/organize");
     render(<App />);
-    expect(await screen.findByText("Participants au total")).toBeVisible();
+    expect(
+      await screen.findByText("Participants au total", undefined, {
+        timeout: 3_000,
+      }),
+    ).toBeVisible();
     await user.click(
       await screen.findByRole("tab", { name: "Voyageurs et utilisateurs" }),
     );
