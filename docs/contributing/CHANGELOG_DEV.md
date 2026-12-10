@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Authentication — Patch Better Auth
+
+- Update Better Auth within its current minor release. Verify that outstanding links and existing sessions retain their behavior.
+- Test status: cross-version SQLite fixture, focused authentication and ticket suites, and pnpm check run locally. Preview acceptance pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
