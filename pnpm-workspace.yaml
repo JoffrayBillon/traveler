@@ -15,3 +15,9 @@ saveExact: true
 engineStrict: true
 patchedDependencies:
   exceljs@4.4.0: patches/exceljs@4.4.0.patch
+
+# Remove these resolutions when the parent packages adopt the fixes.
+overrides:
+  "@vercel/oidc@3.8.10>@vercel/cli-config": 0.3.8
+  "@vercel/oidc@4.0.5>@vercel/cli-config": 0.3.8
+  "exceljs@4.4.0>unzipper": 0.12.5

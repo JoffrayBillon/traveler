@@ -29,3 +29,28 @@ index 58d6f098aa3e2e712d23185356bd861d76e4e99f..7f442bad441ada5018e8e5b411f42972
          });
          return true;
        }
+diff --git a/lib/stream/xlsx/workbook-reader.js b/lib/stream/xlsx/workbook-reader.js
+--- a/lib/stream/xlsx/workbook-reader.js
++++ b/lib/stream/xlsx/workbook-reader.js
+@@ -88,4 +88,4 @@
+-    for await (const entry of iterateStream(zip)) {
++    for await (const entry of zip) {
+       let match;
+       let sheetNo;
+       switch (entry.path) {
+@@ -107,7 +107,7 @@
+           if (entry.path.match(/xl\/worksheets\/sheet\d+[.]xml/)) {
+             match = entry.path.match(/xl\/worksheets\/sheet(\d+)[.]xml/);
+             sheetNo = match[1];
+-            if (this.sharedStrings && this.workbookRels) {
++            if (this.model && this.sharedStrings && this.workbookRels) {
+               yield* this._parseWorksheet(iterateStream(entry), sheetNo);
+             } else {
+               // create temp file for each worksheet
+@@ -134,5 +134,5 @@
+           }
+           break;
+       }
+-      entry.autodrain();
++      await entry.autodrain().promise();
+     }
