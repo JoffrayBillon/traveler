@@ -1,5 +1,10 @@
 import ExcelJS from "exceljs";
 import type { ImportError, ParseResult } from "./types";
+import {
+  maxWorkbookFileBytes,
+  maxWorkbookOutputBytes,
+  withinWorkbookOutputBudget,
+} from "./workbook-budget";
 
 export const maxRows = 500;
 export function normalizePersonName(firstName: string, lastName: string) {
@@ -58,7 +63,10 @@ export async function loadBoundedWorkbook(
   | { ok: true; value: ExcelJS.Workbook }
   | { ok: false; rows: never[]; errors: ImportError[] }
 > {
-  if (!isBoundedZip(data))
+  if (
+    !isBoundedZip(data) ||
+    !(await withinWorkbookOutputBudget(data).catch(() => false))
+  )
     return {
       ok: false,
       rows: [],
@@ -91,6 +99,7 @@ export async function loadBoundedWorkbook(
 }
 
 export function isBoundedZip(data: ArrayBuffer) {
+  if (data.byteLength > maxWorkbookFileBytes) return false;
   const bytes = new DataView(data);
   if (bytes.byteLength < 22) return false;
   const searchStart = Math.max(0, bytes.byteLength - 65_557);
@@ -127,7 +136,7 @@ export function isBoundedZip(data: ArrayBuffer) {
     if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff)
       return false;
     totalUncompressed += uncompressedSize;
-    if (totalUncompressed > 20 * 1024 * 1024) return false;
+    if (totalUncompressed > maxWorkbookOutputBytes) return false;
     offset += 46 + nameLength + extraLength + commentLength;
   }
   return offset <= directoryOffset + directorySize;

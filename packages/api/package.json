@@ -36,6 +36,7 @@
     "drizzle-orm": "0.45.4",
     "exceljs": "4.4.0",
     "hono": "4.13.24",
+    "jszip": "3.10.2",
     "libphonenumber-js": "1.13.15",
     "sharp": "0.35.5",
     "zod": "4.6.7"

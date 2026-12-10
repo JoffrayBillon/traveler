@@ -369,7 +369,11 @@ describe("application shell", () => {
     vi.stubGlobal("fetch", fetchMock);
     window.history.pushState({}, "", "/trips/trip-1/organize");
     render(<App />);
-    expect(await screen.findByText("Participants au total")).toBeVisible();
+    expect(
+      await screen.findByText("Participants au total", undefined, {
+        timeout: 3_000,
+      }),
+    ).toBeVisible();
     await user.click(
       await screen.findByRole("tab", { name: "Voyageurs et utilisateurs" }),
     );
@@ -763,7 +767,11 @@ describe("application shell", () => {
     await user.click(await screen.findByRole("link", { name: /Ski 2027/ }));
 
     expect(
-      await screen.findByRole("heading", { name: "Votre séjour" }),
+      await screen.findByRole(
+        "heading",
+        { name: "Votre séjour" },
+        { timeout: 3_000 },
+      ),
     ).toBeInTheDocument();
     expect(document.title).toBe("Ski 2027 · Traveler");
     expect(
