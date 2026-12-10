@@ -2,7 +2,7 @@
 
 ## 2026-12-10 — API — Recheck manager rights in write transactions
 
-- Recheck authorizations during role and email updates, participant and companion creation, trip rename, import commit, room management, transport and staff profile updates. Preserve the existing early checks and distinguish database failures from email conflicts.
+- Recheck authorizations during role and email updates, participant and companion creation, trip rename, import preview and commit, room management, transport and staff profile updates. Preserve the existing early checks and distinguish database failures from email conflicts.
 - Test status: focused authorization, auth and retention tests and pnpm check run locally.
 
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display

@@ -3,10 +3,13 @@ import { createClient } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
+import ExcelJS from "exceljs";
 import { expect, it } from "vitest";
 import { getTripMembershipRole } from "./datamodel/trip-membership.repository";
 import { createManagersStore } from "./managers";
 import * as schema from "./schema";
+import { commitImportSource } from "./services/imports/commit-import";
+import { previewImportSource } from "./services/imports/preview-import";
 import {
   appointTripCompanion,
   createTravelerParticipant,
@@ -77,6 +80,47 @@ it("rechecks manager access in write transactions after a separate connection ch
         actorId,
       ),
     ).toMatchObject({ ok: true });
+    const xlsx = new ExcelJS.Workbook();
+    const sheet = xlsx.addWorksheet("Fixture");
+    sheet.addRow([
+      "Nom",
+      "Prénom",
+      "Email",
+      "Référence",
+      "Référence produit",
+      "Statut de la commande",
+      "Montant déjà réglé",
+      "Restant dû sur la commande",
+    ]);
+    sheet.addRow([
+      "Recette",
+      "Voyageur",
+      "roster@example.test",
+      "test-001",
+      "TEST SKI",
+      "Validée",
+      100,
+      0,
+    ]);
+    const bytes = Uint8Array.from(
+      new Uint8Array(await xlsx.xlsx.writeBuffer()),
+    ).buffer;
+    const preview = await previewImportSource(
+      database,
+      tripId,
+      actorId,
+      "validated_roster",
+      bytes,
+    );
+    expect(preview).toMatchObject({ previewId: expect.any(String) });
+    if (!("previewId" in preview) || !preview.previewId)
+      throw new Error("Missing test preview");
+    const options = {
+      managerEmails: [],
+      accountMappings: {},
+      transportMappings: {},
+      excludedRows: [],
+    };
     await independent
       .update(schema.tripMemberships)
       .set({ role: "traveler" })
@@ -153,6 +197,26 @@ it("rechecks manager access in write transactions after a separate connection ch
         .from(schema.trips)
         .where(eq(schema.trips.id, tripId)),
     ).toEqual([{ name: "Before revocation" }]);
+    await expect(
+      previewImportSource(database, tripId, actorId, "validated_roster", bytes),
+    ).resolves.toEqual({ error: "forbidden" });
+    await expect(
+      commitImportSource(
+        database,
+        tripId,
+        actorId,
+        "validated_roster",
+        preview.previewId,
+        bytes,
+        options,
+      ),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(await database.select().from(schema.tripRegistrations)).toEqual([]);
+    expect(
+      await database
+        .select({ id: schema.tripImportPreviews.id })
+        .from(schema.tripImportPreviews),
+    ).toEqual([{ id: preview.previewId }]);
     writer.close();
     await expect(
       updateParticipantEmail(
