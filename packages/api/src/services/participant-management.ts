@@ -2,9 +2,14 @@ import { and, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../auth";
 import { revokeMagicLinksForAddress } from "../datamodel/magic-link.repository";
 import {
+  canAssistAccount,
+  recordParticipantAssistance,
+} from "../datamodel/participant-assistance.repository";
+import {
   createTravelerMembership,
   appointCompanion as persistCompanion,
 } from "../datamodel/participant-creation.repository";
+import { getTripMembershipRole } from "../datamodel/trip-membership.repository";
 import { normalizeEmail } from "../email";
 import * as schema from "../schema";
 
@@ -126,15 +131,20 @@ export async function updateParticipantEmail(
   tripId: string,
   userId: string,
   rawEmail: string,
+  actorId: string,
 ) {
-  const email = normalizeEmail(rawEmail);
-  try {
-    return await database.transaction((transaction) =>
-      updateParticipantEmailInTransaction(transaction, tripId, userId, email),
+  return database.transaction(async (transaction) => {
+    const actor = await getTripMembershipRole(transaction, tripId, actorId);
+    if (!actor) return { status: "not_found" } as const;
+    if (actor.role !== "manager") return { status: "forbidden" } as const;
+    return updateParticipantEmailInTransaction(
+      transaction,
+      tripId,
+      userId,
+      rawEmail,
+      actorId,
     );
-  } catch {
-    return { status: "email_in_use" } as const;
-  }
+  });
 }
 
 export async function updateParticipantEmailInTransaction(
@@ -142,6 +152,7 @@ export async function updateParticipantEmailInTransaction(
   tripId: string,
   userId: string,
   rawEmail: string,
+  actorId: string,
 ) {
   const email = normalizeEmail(rawEmail);
   const [target] = await transaction
@@ -159,6 +170,8 @@ export async function updateParticipantEmailInTransaction(
 
   const oldEmail = normalizeEmail(target.email);
   if (oldEmail === email) return { status: "unchanged", email } as const;
+  if (!(await canAssistAccount(transaction, tripId, userId)))
+    return { status: "forbidden" } as const;
   const [collision] = await transaction
     .select({ id: schema.users.id })
     .from(schema.users)
@@ -179,5 +192,11 @@ export async function updateParticipantEmailInTransaction(
     .delete(schema.sessions)
     .where(eq(schema.sessions.userId, userId));
   await revokeMagicLinksForAddress(transaction, oldEmail);
+  await recordParticipantAssistance(transaction, {
+    tripId,
+    actorUserId: actorId,
+    targetUserId: userId,
+    kind: "email_change",
+  });
   return { status: "updated", email } as const;
 }

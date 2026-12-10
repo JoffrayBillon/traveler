@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Authentication — Attribute participant assistance
+
+- Record copied links and staff email changes, distinguish issuance from redemption, and preserve the operator context when the issuer is already authenticated at redemption. Bound assistance and staff email changes to accounts with a single trip.
+- Test status: isolated API, authentication and retention suites and pnpm check run locally. Compatibility and organizer validation on Preview are pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.

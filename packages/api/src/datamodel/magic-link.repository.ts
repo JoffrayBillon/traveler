@@ -35,13 +35,13 @@ export function magicLinkRateLimitKey(
 }
 
 export async function findPendingMagicLink(
-  database: AppDatabase,
+  database: Pick<AppDatabase, "select">,
   token: string,
 ) {
   // Match Better Auth's hashed magic-link identifier without consuming it.
   const identifier = `magic-link:${createHash("sha256").update(token).digest("base64url")}`;
   const [verification] = await database
-    .select({ value: schema.verifications.value })
+    .select({ id: schema.verifications.id, value: schema.verifications.value })
     .from(schema.verifications)
     .where(
       and(

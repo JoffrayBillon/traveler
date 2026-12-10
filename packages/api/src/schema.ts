@@ -783,4 +783,33 @@ export const trainTicketSeats = sqliteTable(
   ],
 );
 
+export const participantAssistance = sqliteTable(
+  "participant_assistance",
+  {
+    id: text("id").primaryKey().notNull(),
+    tripId: text("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetUserId: text("target_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["copied_link", "email_change"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    redeemedAt: integer("redeemed_at", { mode: "timestamp_ms" }),
+    verificationId: text("verification_id"),
+    sessionId: text("session_id"),
+    openedByIssuer: integer("opened_by_issuer", { mode: "boolean" }),
+  },
+  (record) => [
+    index("participant_assistance_trip_index").on(record.tripId),
+    uniqueIndex("participant_assistance_verification_unique").on(
+      record.verificationId,
+    ),
+    uniqueIndex("participant_assistance_session_unique").on(record.sessionId),
+  ],
+);
+
 export type Trip = typeof trips.$inferSelect;

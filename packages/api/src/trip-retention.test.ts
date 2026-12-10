@@ -214,6 +214,24 @@ it.each([true, false])(
         .mockResolvedValue(undefined);
       const storage = { put: vi.fn(), get: vi.fn(), del: deleteBlob };
 
+      await database.insert(schema.participantAssistance).values([
+        {
+          id: "expired-assistance",
+          tripId: "expired",
+          actorUserId: "former",
+          targetUserId: "shared",
+          kind: "email_change",
+          createdAt: now,
+        },
+        {
+          id: "current-assistance",
+          tripId: "current",
+          actorUserId: "shared",
+          targetUserId: "shared",
+          kind: "email_change",
+          createdAt: now,
+        },
+      ]);
       expect(await purgeExpiredTrips(database, storage, now)).toEqual({
         purgedTrips: 1,
         deleted: 0,
@@ -226,6 +244,11 @@ it.each([true, false])(
         expect.arrayContaining(["current", "undated", "invalid"]),
       );
       expect(remainingTrips).not.toContain("expired");
+      expect(
+        await database
+          .select({ id: schema.participantAssistance.id })
+          .from(schema.participantAssistance),
+      ).toEqual([{ id: "current-assistance" }]);
       for (const table of [
         schema.tripMemberships,
         schema.tripRegistrations,

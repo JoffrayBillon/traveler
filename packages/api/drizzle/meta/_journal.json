@@ -148,6 +148,13 @@
       "when": 1796248881632,
       "tag": "0020_ski_day_three_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796891876977,
+      "tag": "0021_participant_assistance",
+      "breakpoints": true
     }
   ]
 }

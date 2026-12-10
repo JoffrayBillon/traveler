@@ -1,4 +1,5 @@
 import { getIP } from "better-auth/api";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   type AuthServices,
@@ -8,6 +9,10 @@ import {
   findMagicLinkIdentity,
   findPendingMagicLink,
 } from "../../datamodel/magic-link.repository";
+import { canAssistAccount } from "../../datamodel/participant-assistance.repository";
+import { getTripMembershipRole } from "../../datamodel/trip-membership.repository";
+import { participantAssistance } from "../../schema";
+import { getSession } from "./get-session";
 
 export const magicLinkConfirmationSchema = z.object({
   token: z.string().min(1).max(128),
@@ -84,10 +89,53 @@ export async function confirmMagicLink(
         },
       );
     }
+    const opener = request.headers.has("cookie")
+      ? await getSession(services, request.headers)
+      : null;
     return await services.database.transaction(async (transaction) => {
+      const verification = await findPendingMagicLink(transaction, input.token);
+      const [record] = verification
+        ? await transaction
+            .select()
+            .from(participantAssistance)
+            .where(eq(participantAssistance.verificationId, verification.id))
+            .limit(1)
+        : [];
+      if (record) {
+        const issuer = await getTripMembershipRole(
+          transaction,
+          record.tripId,
+          record.actorUserId,
+        );
+        if (
+          issuer?.role !== "manager" ||
+          !(await canAssistAccount(
+            transaction,
+            record.tripId,
+            record.targetUserId,
+          ))
+        ) {
+          return Response.json({ error: "invalid_token" }, { status: 403 });
+        }
+      }
       const auth = bindAuthToVerificationTransaction(
         services.auth,
         transaction,
+        record
+          ? async (session) => {
+              if (session.userId !== record.targetUserId)
+                throw new Error("Assistance account changed.");
+              await transaction
+                .update(participantAssistance)
+                .set({
+                  sessionId: session.id,
+                  verificationId: null,
+                  redeemedAt: new Date(),
+                  openedByIssuer: opener?.user.id === record.actorUserId,
+                })
+                .where(eq(participantAssistance.id, record.id));
+            }
+          : undefined,
       );
       const response = await auth.handler(
         new Request(url, { method: "GET", headers }),

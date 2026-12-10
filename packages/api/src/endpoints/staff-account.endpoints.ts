@@ -3,6 +3,12 @@ import { and, eq } from "drizzle-orm";
 import type { Hono } from "hono";
 import type { AuthServices } from "../auth";
 import { isTrustedAuthOrigin } from "../auth";
+import { findPendingMagicLink } from "../datamodel/magic-link.repository";
+import {
+  canAssistAccount,
+  recordParticipantAssistance,
+} from "../datamodel/participant-assistance.repository";
+import { getTripMembershipRole } from "../datamodel/trip-membership.repository";
 import { normalizeEmail } from "../email";
 import * as schema from "../schema";
 import { getSession } from "../services/auth/get-session";
@@ -56,7 +62,12 @@ export function registerStaffAccountEndpoints(
       tripId,
       targetUserId,
       email,
-    );
+      session.user.id,
+    ).catch(() => ({ status: "participant_update_failed" as const }));
+    if (result.status === "participant_update_failed")
+      return context.json({ error: result.status }, 503);
+    if (result.status === "forbidden")
+      return context.json({ error: result.status }, 403);
     if (result.status === "not_found")
       return context.json({ error: "not_found" }, 404);
     if (result.status === "email_in_use")
@@ -102,6 +113,8 @@ export function registerStaffAccountEndpoints(
         )
         .limit(1);
       if (!target) return context.json({ error: "not_found" }, 404);
+      if (!(await canAssistAccount(services.database, tripId, targetUserId)))
+        return context.json({ error: "forbidden" }, 403);
       const magicLinkCapture = services.magicLinkCapture;
       if (!magicLinkCapture)
         return context.json({ error: "sign_in_link_generation_failed" }, 503);
@@ -155,6 +168,42 @@ export function registerStaffAccountEndpoints(
       const link = magicLinkCapture.take(requestId);
       if (!link)
         return context.json({ error: "sign_in_link_generation_failed" }, 503);
+      const token = new URL(link).searchParams.get("token");
+      if (!token)
+        return context.json({ error: "sign_in_link_generation_failed" }, 503);
+      const recorded = await services.database
+        .transaction(async (transaction) => {
+          const pending = await findPendingMagicLink(transaction, token);
+          if (!pending) return "sign_in_link_generation_failed" as const;
+          const role = await getTripMembershipRole(
+            transaction,
+            tripId,
+            session.user.id,
+          );
+          if (
+            role?.role !== "manager" ||
+            !(await canAssistAccount(transaction, tripId, targetUserId))
+          ) {
+            await transaction
+              .delete(schema.verifications)
+              .where(eq(schema.verifications.id, pending.id));
+            return "forbidden" as const;
+          }
+          await recordParticipantAssistance(transaction, {
+            tripId,
+            actorUserId: session.user.id,
+            targetUserId,
+            kind: "copied_link",
+            verificationId: pending.id,
+          });
+          return null;
+        })
+        .catch(() => "sign_in_link_generation_failed" as const);
+      if (recorded)
+        return context.json(
+          { error: recorded },
+          recorded === "forbidden" ? 403 : 503,
+        );
       return context.json({ link });
     },
   );
