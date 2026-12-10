@@ -3,7 +3,10 @@ import type { AppDatabase } from "../auth";
 import * as schema from "../schema";
 import type { ValidatedRosterRow } from "../source-import/types";
 import { compareRegistrationFields } from "./registration-preview";
-import { planValidatedRosterRow } from "./validated-roster-fields";
+import {
+  planValidatedRosterRow,
+  resolveValidatedRosterAccounts,
+} from "./validated-roster-fields";
 
 export async function previewValidatedRoster(
   database: AppDatabase,
@@ -15,6 +18,11 @@ export async function previewValidatedRoster(
     .from(schema.tripRegistrations)
     .where(eq(schema.tripRegistrations.tripId, tripId));
   const byReference = new Map(existing.map((row) => [row.reference, row]));
+  const usersByEmail = await resolveValidatedRosterAccounts(
+    database,
+    rows,
+    byReference,
+  );
   const details = await database
     .select({
       userId: schema.travelerDetails.userId,
@@ -29,9 +37,8 @@ export async function previewValidatedRoster(
   const changes = rows.map((row) => {
     const current = byReference.get(row.reference);
     const plan = planValidatedRosterRow(row, current);
-    const detail = current?.userId
-      ? detailByUser.get(current.userId)
-      : undefined;
+    const userId = current?.userId ?? usersByEmail.get(plan.values.sourceEmail);
+    const detail = userId ? detailByUser.get(userId) : undefined;
     const activityProfile = detail
       ? detail.activityProfile
       : plan.values.activityProfile;

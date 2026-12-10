@@ -32,8 +32,13 @@ export async function getImportBaselineHash(
         role: schema.tripMemberships.role,
         firstName: schema.tripMemberships.firstName,
         lastName: schema.tripMemberships.lastName,
+        email: schema.users.email,
       })
       .from(schema.tripMemberships)
+      .innerJoin(
+        schema.users,
+        eq(schema.tripMemberships.userId, schema.users.id),
+      )
       .where(eq(schema.tripMemberships.tripId, tripId))
       .orderBy(schema.tripMemberships.userId),
     database

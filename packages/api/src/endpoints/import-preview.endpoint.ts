@@ -8,6 +8,7 @@ import {
 } from "../services/imports/import-source";
 import { previewImportSource } from "../services/imports/preview-import";
 import { maxWorkbookFileBytes } from "../source-import/workbook-budget";
+import { DuplicateNormalizedEmailError } from "../source-imports";
 import { workbookUploadLimit } from "./workbook-upload-limit";
 
 export function registerImportPreviewEndpoint(
@@ -49,20 +50,26 @@ export function registerImportPreviewEndpoint(
       if (file.size < 1 || file.size > maxWorkbookFileBytes)
         return context.json({ error: "import_file_size_not_allowed" }, 413);
 
-      const preview = await previewImportSource(
-        services.database,
-        tripId,
-        session.user.id,
-        sourceType as ImportSourceType,
-        await file.arrayBuffer(),
-      );
-      if ("error" in preview)
-        return context.json(
-          { error: preview.error },
-          preview.error === "not_found" ? 404 : 403,
+      try {
+        const preview = await previewImportSource(
+          services.database,
+          tripId,
+          session.user.id,
+          sourceType as ImportSourceType,
+          await file.arrayBuffer(),
         );
-      if ("errors" in preview) return context.json(preview, 422);
-      return context.json(preview);
+        if ("error" in preview)
+          return context.json(
+            { error: preview.error },
+            preview.error === "not_found" ? 404 : 403,
+          );
+        if ("errors" in preview) return context.json(preview, 422);
+        return context.json(preview);
+      } catch (error) {
+        if (error instanceof DuplicateNormalizedEmailError)
+          return context.json({ error: "duplicate_email_accounts" }, 409);
+        throw error;
+      }
     },
   );
 }

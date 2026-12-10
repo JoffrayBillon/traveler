@@ -156,6 +156,61 @@ it("keeps an existing enrollment and organizer edits while previewing and updati
     expect(await membership()).toMatchObject([
       { gender: "F", genderConfirmed: true },
     ]);
+
+    await database
+      .update(schema.travelerDetails)
+      .set({ activityProfile: "ski", transportChoice: "unconfirmed" })
+      .where(eq(schema.travelerDetails.tripId, trip.id));
+    const newReference = { ...row, reference: "book-2" };
+    expect(
+      (await previewValidatedRoster(database, trip.id, [row, newReference]))
+        .changes,
+    ).toMatchObject([
+      {},
+      {
+        action: "added",
+        preservedActivityProfile: { current: "ski", file: "spa" },
+      },
+    ]);
+
+    await database.insert(schema.transportGroups).values([
+      {
+        id: "group-paris",
+        tripId: trip.id,
+        name: "Paris",
+        sourceCity: "Paris",
+        normalizedCity: "paris",
+      },
+      {
+        id: "group-nantes",
+        tripId: trip.id,
+        name: "Nantes",
+        sourceCity: "Nantes",
+        normalizedCity: "nantes",
+      },
+    ]);
+    await database
+      .update(schema.tripRegistrations)
+      .set({ transportMode: "train", importedTransportGroupId: "group-paris" })
+      .where(eq(schema.tripRegistrations.tripId, trip.id));
+    const [existing] = await registration();
+    if (!existing) throw new Error("Missing first registration");
+    await database.insert(schema.tripRegistrations).values({
+      ...existing,
+      id: "detailed-book-2",
+      reference: newReference.reference,
+      userId: null,
+      importedTransportGroupId: "group-nantes",
+      lastImportedAt: null,
+    });
+    await importValidatedRoster(database, trip.id, [row, newReference]);
+    expect(
+      await database.select().from(schema.transportGroupAssignments),
+    ).toEqual([]);
+    await importValidatedRoster(database, trip.id, [row]);
+    expect(
+      await database.select().from(schema.transportGroupAssignments),
+    ).toMatchObject([{ groupId: "group-paris", userId: existing.userId }]);
   } finally {
     client.close();
   }

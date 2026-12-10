@@ -1,15 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../auth";
-import { normalizeEmail } from "../email";
 import * as schema from "../schema";
 import type { ValidatedRosterRow } from "../source-import/types";
 import { applyRegistrationTransport } from "./apply-registration-transport";
 import { batchRows } from "./batch-rows";
 import { cancelMissingValidatedRegistrations } from "./cancel-missing-validated-registrations";
 import type { DatabaseTransaction } from "./database.types";
-import { DuplicateNormalizedEmailError } from "./errors";
-import { planValidatedRosterRow } from "./validated-roster-fields";
+import {
+  planValidatedRosterRow,
+  resolveValidatedRosterAccounts,
+} from "./validated-roster-fields";
 
 export async function importValidatedRoster(
   database: AppDatabase,
@@ -32,27 +33,11 @@ export async function importValidatedRoster(
       (row) => row.status === "validated",
     );
 
-    const usersByEmail = new Map<string, string>();
-    const emailCandidates = [
-      ...new Set(
-        rows
-          .filter((row) => !registrationByReference.get(row.reference)?.userId)
-          .map((row) => normalizeEmail(row.email)),
-      ),
-    ];
-    if (emailCandidates.length) {
-      const users = await transaction
-        .select({ id: schema.users.id, email: schema.users.email })
-        .from(schema.users)
-        .where(
-          inArray(sql<string>`lower(${schema.users.email})`, emailCandidates),
-        );
-      for (const user of users) {
-        const email = normalizeEmail(user.email);
-        if (usersByEmail.has(email)) throw new DuplicateNormalizedEmailError();
-        usersByEmail.set(email, user.id);
-      }
-    }
+    const usersByEmail = await resolveValidatedRosterAccounts(
+      transaction,
+      rows,
+      registrationByReference,
+    );
 
     const usersToInsert: (typeof schema.users.$inferInsert)[] = [];
     const registrations: (typeof schema.tripRegistrations.$inferInsert)[] = [];
@@ -184,11 +169,20 @@ export async function importValidatedRoster(
       now,
       actorUserId,
     );
-    if (memberships.size || cancelled)
+    const transportCandidates = new Set(memberships.keys());
+    for (const { reference, userId } of previousActiveRows) {
+      if (
+        userId &&
+        !incomingReferences.has(reference) &&
+        activeUserIds.has(userId)
+      )
+        transportCandidates.add(userId);
+    }
+    if (transportCandidates.size || cancelled)
       await applyRegistrationTransport(
         transaction,
         tripId,
-        [...memberships.keys()],
+        [...transportCandidates],
         actorUserId,
       );
     return { created, updated, cancelled };
