@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Transport — Exercise private ticket handover
+
+- Exercise storage retry, group publication, private document delivery and the copied sign-in link using synthetic participants and storage.
+- Test status: focused API integration tests and pnpm check run locally. Mobile and organizer acceptance are pending on Preview.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
