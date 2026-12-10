@@ -1255,6 +1255,22 @@ describe("invite-only magic-link authentication", () => {
       },
     );
     expect(deniedUploadResponse.status).toBe(403);
+    const spoofedUpload = new FormData();
+    spoofedUpload.set("kind", "outbound");
+    spoofedUpload.set(
+      "file",
+      new File(["ordinary text"], "ticket.pdf", { type: "application/pdf" }),
+    );
+    const spoofed = await app.request(
+      `/api/trips/${trip.id}/travelers/${travelerId}/tickets`,
+      {
+        method: "POST",
+        headers: { Cookie: managerCookie ?? "" },
+        body: spoofedUpload,
+      },
+    );
+    expect(spoofed.status).toBe(415);
+    expect(await spoofed.json()).toEqual({ error: "file_type_not_allowed" });
     const forbiddenEdit = await app.request(
       `/api/trips/${trip.id}/travelers/${travelerId}/details`,
       {
@@ -1719,7 +1735,7 @@ describe("invite-only magic-link authentication", () => {
       form.set("kind", "outbound");
       form.set(
         "file",
-        new File(["ticket"], "ticket.pdf", { type: "application/pdf" }),
+        new File(["%PDF-1.7"], "ticket.pdf", { type: "application/pdf" }),
       );
       const upload = await app.request(
         `/api/trips/${trip.id}/travelers/${manager.userId}/tickets`,
