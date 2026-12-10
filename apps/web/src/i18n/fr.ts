@@ -103,14 +103,18 @@ export const fr = {
     "Traveler utilise un cookie de session pour maintenir votre connexion et mémorise vos préférences de langue et d’apparence dans votre navigateur.",
   legalDataAccessTitle: "Qui peut accéder à vos données",
   legalDataAccessDescription:
-    "Les gestionnaires et accompagnateurs accèdent aux données du séjour selon leurs rôles. Les voyageurs peuvent voir les noms dans le plan de chambres et, le cas échéant, dans la liste des conducteurs de covoiturage. L’agence de voyages reçoit les informations nécessaires à la répartition des chambres et du transport.",
+    "Les gestionnaires et accompagnateurs accèdent aux données du séjour selon leurs rôles. Les voyageurs peuvent voir les noms dans le plan de chambres et, le cas échéant, dans la liste des conducteurs de covoiturage.",
+  legalAgencyDescription:
+    "L’agence de voyages reçoit le fichier de répartition des chambres. Il contient les noms, le téléphone, les chambres, les activités, les informations de transport, les besoins alimentaires, les allergènes et les commentaires nécessaires au séjour. L’agence utilise ces données pour organiser le séjour, notamment les listes destinées aux hébergements. Les coordonnées des contacts d’urgence restent dans Traveler.",
   legalProvidersDescription:
-    "Vercel héberge le site et les titres de transport, Turso héberge la base de données et Brevo transmet les e-mails de connexion.",
+    "Vercel héberge le site et le stockage privé des billets. Les fonctions de Traveler sont configurées pour s’exécuter à Paris. Turso héberge la base de données. Brevo envoie les e-mails de connexion et indique héberger ses bases dans l’Union européenne.",
+  legalProviderRegionsDescription:
+    "Les régions de stockage des fichiers, de la base et des sauvegardes sont distinctes du réglage qui sélectionne la région des fonctions. Vous pouvez demander à l’organisateur les informations sur ces traitements et les garanties applicables.",
   legalRetentionTitle: "Conservation des données",
   legalTripRetentionDescription:
     "À partir de 90 jours après la date de fin enregistrée, la purge quotidienne de Traveler supprime les données personnelles du séjour. Cela comprend les inscriptions, les fiches voyageurs, les contacts d’urgence, les affectations, l’historique des chambres et les titres de transport.",
   legalAccountRetentionDescription:
-    "Votre compte, vos sessions et vos liens de connexion sont également supprimés si votre compte n’est plus rattaché à un autre séjour. Les copies de documents déjà téléchargées ou transmises hors de Traveler suivent les règles de conservation de leurs destinataires.",
+    "Votre compte, vos sessions et vos liens de connexion sont également supprimés si votre compte n’est plus rattaché à un autre séjour. La purge ne touche pas aux copies déjà téléchargées ou transmises à l’agence et aux hébergements. Pour connaître la durée de conservation de ces copies ou demander leur effacement, contactez l’organisateur de votre voyage.",
   legalRightsTitle:
     "Exercer vos droits et demander la suppression de votre compte",
   legalRightsDescription:
