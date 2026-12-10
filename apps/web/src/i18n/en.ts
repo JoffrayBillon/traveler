@@ -27,7 +27,9 @@ export const en = {
   detailedTransportMappingDescription:
     "Choose an existing group for each city in the spreadsheet. The choice applies to validated registrations without configured transport.",
   rosterReviewDescription:
-    "This is a complete snapshot. Missing references are cancelled, and a room assignment is released when the person has no active registration left.",
+    "For an existing reference, only payment status and amounts are updated. Missing references are cancelled, and a room assignment is released when the person has no active registration left.",
+  rosterActivityPreserved:
+    "Activity kept: {{current}}. The spreadsheet lists {{file}}.",
   orderReviewDescription:
     "The proposed values account for existing data that will be preserved.",
   searchImportRows: "Search by name or reference",

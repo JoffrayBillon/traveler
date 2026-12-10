@@ -7,6 +7,7 @@ import {
   isImportSourceType,
 } from "../services/imports/import-source";
 import { previewImportSource } from "../services/imports/preview-import";
+import { DuplicateNormalizedEmailError } from "../source-imports";
 
 export function registerImportPreviewEndpoint(
   app: Hono,
@@ -44,14 +45,20 @@ export function registerImportPreviewEndpoint(
     if (file.size < 1 || file.size > 4 * 1024 * 1024)
       return context.json({ error: "import_file_size_not_allowed" }, 413);
 
-    const preview = await previewImportSource(
-      services.database,
-      tripId,
-      session.user.id,
-      sourceType as ImportSourceType,
-      await file.arrayBuffer(),
-    );
-    if ("errors" in preview) return context.json(preview, 422);
-    return context.json(preview);
+    try {
+      const preview = await previewImportSource(
+        services.database,
+        tripId,
+        session.user.id,
+        sourceType as ImportSourceType,
+        await file.arrayBuffer(),
+      );
+      if ("errors" in preview) return context.json(preview, 422);
+      return context.json(preview);
+    } catch (error) {
+      if (error instanceof DuplicateNormalizedEmailError)
+        return context.json({ error: "duplicate_email_accounts" }, 409);
+      throw error;
+    }
   });
 }

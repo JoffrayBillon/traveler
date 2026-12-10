@@ -7,6 +7,7 @@ import * as schema from "../schema";
 import { setParticipantTransportService } from "../services/transport/transport-service";
 import { createTripsStore } from "../trips";
 import { importDetailedOrders, previewDetailedOrders } from "./detailed-orders";
+import { previewValidatedRoster } from "./validated-roster";
 import { importValidatedRoster } from "./validated-roster-import";
 
 it.each([true, false])(
@@ -52,6 +53,7 @@ it.each([true, false])(
       } as const;
       const details = {
         ...roster,
+        activityProfile: "spa",
         phone: null,
         bookingStatus: "validated",
         skiDayThree: false,
@@ -87,6 +89,14 @@ it.each([true, false])(
         expect(
           await database.select().from(schema.transportGroupAssignments),
         ).toHaveLength(0);
+        expect(
+          (await previewValidatedRoster(database, trip.id, [roster])).changes,
+        ).toMatchObject([
+          {
+            action: "added",
+            preservedActivityProfile: { current: "spa", file: "ski" },
+          },
+        ]);
         await importRoster();
       }
       const assignments = await database
@@ -96,7 +106,10 @@ it.each([true, false])(
         expect.objectContaining({ groupId: "existing", assignedBy: "actor" }),
       ]);
       expect(await database.select().from(schema.travelerDetails)).toEqual([
-        expect.objectContaining({ transportChoice: "group" }),
+        expect.objectContaining({
+          transportChoice: "group",
+          activityProfile: rosterFirst ? "ski" : "spa",
+        }),
       ]);
       expect(
         (await previewDetailedOrders(database, trip.id, [details]))
