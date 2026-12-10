@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — CI — Publish dependency audit summaries
+
+- Report registry findings by severity, package and GHSA on pull requests and weekly. Report registry failures separately.
+- Test status: healthy, high-severity and unavailable output fixtures verified with Node tests. GitHub CI scheduling pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
