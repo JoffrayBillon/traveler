@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — CI — Check high-severity production advisories in pull requests
+
+- Fail the dedicated production dependency check for high or critical advisories and report registry failures separately. The complete audit remains informational.
+- Test status: high, low and registry availability fixtures exercised. Branch protection activation remains subject to dependency remediation and release approval.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
