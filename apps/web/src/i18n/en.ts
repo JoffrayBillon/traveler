@@ -101,14 +101,18 @@ export const en = {
     "Traveler uses a session cookie to keep you signed in and saves your language and appearance preferences in your browser.",
   legalDataAccessTitle: "Who can access your data",
   legalDataAccessDescription:
-    "Managers and companions access trip data according to their roles. Travelers can see names in the room plan and, where applicable, the list of carpool drivers. The travel agency receives the details needed to arrange rooms and transport.",
+    "Managers and companions access trip data according to their roles. Travelers can see names in the room plan and, where applicable, the list of carpool drivers.",
+  legalAgencyDescription:
+    "The travel agency receives the rooming workbook. It contains names, phone numbers, rooms, activities, transport details, dietary needs, allergens and comments needed to arrange the trip. The agency uses those details to organize the stay, including preparing lists for accommodation providers. Emergency contact details stay in Traveler.",
   legalProvidersDescription:
-    "Vercel hosts the site and transport tickets, Turso hosts the database, and Brevo delivers sign-in emails.",
+    "Vercel hosts the site and private ticket storage. Traveler’s functions are configured to run in Paris. Turso hosts the database. Brevo delivers sign-in emails and states that its databases are hosted in the European Union.",
+  legalProviderRegionsDescription:
+    "File storage, the database and backups have location settings separate from the function region. You can ask your trip organizer about this processing and the safeguards that apply.",
   legalRetentionTitle: "Data retention",
   legalTripRetentionDescription:
     "Starting 90 days after the recorded trip end date, Traveler's daily cleanup deletes the trip’s personal data. This includes registrations, traveler profiles, emergency contacts, assignments, room history and transport tickets.",
   legalAccountRetentionDescription:
-    "Your account, sessions and sign-in links are also deleted if your account is no longer associated with another trip. Copies of documents already downloaded or shared outside Traveler follow their recipients’ retention rules.",
+    "Your account, sessions and sign-in links are also deleted if your account is no longer associated with another trip. Traveler’s cleanup does not delete copies already downloaded or shared with the agency and accommodation providers. Contact your organizer about how long these copies are kept or to request deletion.",
   legalRightsTitle: "Exercise your rights and request account deletion",
   legalRightsDescription:
     "For questions about your data or to exercise your rights, contact your trip organizer through the channel you used to register and include your account email address. You can request access to your data, correction, erasure or restriction of its use at any time, including before your trip ends.",

@@ -66,11 +66,24 @@ describe("application shell", () => {
       screen.getByText(/90 jours.+supprime les données personnelles/i),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/contactez l’organisateur de votre voyage/i),
+      screen.getByText(
+        /contactez l’organisateur de votre voyage par le canal/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/droit d’introduire une réclamation auprès de la CNIL/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/reçoit le fichier de répartition des chambres/i),
+    ).toHaveTextContent(/contacts d’urgence restent dans Traveler/i);
+    expect(
+      screen.getByText(
+        /fonctions de Traveler sont configurées pour s’exécuter à Paris/i,
+      ),
+    ).toHaveTextContent(/Turso héberge la base de données/i);
+    expect(
+      screen.getByText(/copies déjà téléchargées ou transmises/i),
+    ).toHaveTextContent(/demander leur effacement/i);
     const linkDestinations = screen
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
