@@ -1,0 +1,1 @@
+ALTER TABLE `pending_ticket_blob_deletions` ADD `queued_at` integer;

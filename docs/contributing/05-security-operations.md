@@ -66,3 +66,14 @@ Vercel sends X-Frame-Options: DENY on the HTML application routes. The Content-S
 Production API configuration on Vercel requires CRON_SECRET. The Preview, development and injected-test profiles can run without a scheduled-job secret. Validate each environment by its status, without exporting credentials. Check that the Vercel runtime uses the configured Node major, CI builds use the pinned Node version, and Preview cannot access production databases or private files.
 
 For recovery, record the oldest available Turso restore point and the time of the last successful scheduled purge in the operations record. Inspect the cron status and aggregate pending-deletion count after any 503, and verify that the next run removes queued objects. Legacy queue rows scheduled for immediate retry do not contain their original enqueue time. Restore only to an isolated database and storage configuration. Reapply the expiry rules before allowing traffic and confirm the agency can reissue a lost ticket. Record the observed recovery time, the restored snapshot time and the result without exporting personal data.
+
+### Private deletion queue age
+
+Inspect the following aggregate after the daily retention run or after a storage failure. It reports no object paths. A missing enqueue timestamp means the row predates timestamp recording or was inserted by an older application. The timestamp is retained through retries, so a failed run does not reset the backlog age.
+
+```sql
+SELECT count(*) AS pending,
+       count(*) FILTER (WHERE queued_at IS NULL) AS unknown_queue_age,
+       (unixepoch() * 1000 - min(queued_at)) / 1000 AS oldest_known_age_seconds
+FROM pending_ticket_blob_deletions;
+```

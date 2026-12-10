@@ -427,6 +427,7 @@ export const pendingTicketBlobDeletions = sqliteTable(
   {
     blobPath: text("blob_path").primaryKey().notNull(),
     availableAt: integer("available_at").default(0).notNull(),
+    queuedAt: integer("queued_at").$defaultFn(() => Date.now()),
   },
 );
 

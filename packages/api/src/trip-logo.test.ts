@@ -206,6 +206,7 @@ it("lets a manager upload, read and replace a private trip logo for trip members
   ).toContainEqual({
     blobPath: expect.stringContaining(`/logos/${firstVersion}`),
     availableAt: 0,
+    queuedAt: expect.any(Number),
   });
   expect(await purgeExpiredTrips(database, storage, new Date())).toMatchObject({
     deleted: 1,
