@@ -664,7 +664,26 @@ export const en = {
   agencySpreadsheetRoomCapacityMismatch:
     "The agency template does not match the room plan capacities. Check the inventory and the spreadsheet.",
   agencySpreadsheetCouldNotBePrepared:
-    "The agency spreadsheet could not be prepared. Check the template and try again.",
+    "The agency spreadsheet could not be prepared right now. Try again.",
+  agencySpreadsheetInventoryMissing:
+    "The template does not contain a usable room inventory.",
+  agencySpreadsheetSheetMissing:
+    "The “SKI TRAIN HOTEL” sheet is missing. Select the original agency template.",
+  agencySpreadsheetHeadersMissing:
+    "Required columns are missing from the “SKI TRAIN HOTEL” sheet. Select the original agency template.",
+  agencySpreadsheetTemplateUnreadable:
+    "The Excel workbook is unreadable or exceeds the unpacked size limit. Try the original agency template.",
+  agencySpreadsheetFileTypeRequired: "Select an Excel .xlsx file.",
+  agencySpreadsheetFileSizeInvalid:
+    "The workbook must be nonempty and no larger than 4 MB.",
+  agencySpreadsheetLocalReadFailed:
+    "The browser could not read the selected file. Copy the workbook to Downloads and select that copy.",
+  agencySpreadsheetNetworkFailed:
+    "Uploading the template failed before the server responded. Try again.",
+  agencySpreadsheetSignInRequired:
+    "Sign in again to prepare the agency spreadsheet.",
+  agencySpreadsheetAccessDenied:
+    "Your role does not allow you to prepare the agency spreadsheet.",
   theImportFailedReviewTheSpreadsheetAgain:
     "The import failed. Review the spreadsheet again.",
   theFileImportFailed: "The file import failed.",

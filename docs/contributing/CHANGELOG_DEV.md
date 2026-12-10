@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Rooming — Explain rejected agency exports
+
+- Read the selected workbook into memory before uploading. Display separate file-read, network and validation errors. Log the export validation status and code without workbook or participant data.
+- Test status: `pnpm check` passed. The original agency template exported with a synthetic 47-room inventory. UI tests verify the uploaded file uses the read bytes and cover unreadable files, network errors, a missing worksheet and an upload-size rejection.
+
 ## 2026-12-10 — Imports — Preserve existing validated registrations
 
 - Update payment status and amounts on matched references, preserve traveler information, and show ignored activity differences alongside the changes awaiting confirmation.
