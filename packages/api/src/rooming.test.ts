@@ -128,6 +128,10 @@ afterEach(async () => {
 
 it("uses prefilled genders for new placements and leaves missing genders unassigned", async () => {
   const { database, trip } = await createFixture();
+  await database
+    .update(schema.tripMemberships)
+    .set({ role: "companion" })
+    .where(eq(schema.tripMemberships.userId, "cara"));
   await database.update(schema.tripMemberships).set({ genderConfirmed: false });
   await database
     .update(schema.tripMemberships)
@@ -780,6 +784,10 @@ describe("organizer room exchange", () => {
       ).map(({ id, compositionVersion }) => [id, compositionVersion]),
     );
 
+    await database
+      .update(schema.tripMemberships)
+      .set({ role: "companion" })
+      .where(eq(schema.tripMemberships.userId, "ben"));
     const result = await staffMoveTraveler(
       database,
       trip.id,
@@ -887,6 +895,10 @@ describe("organizer room exchange", () => {
       .from(schema.rooms)
       .orderBy(schema.rooms.id);
 
+    await database
+      .update(schema.tripMemberships)
+      .set({ role: "companion" })
+      .where(eq(schema.tripMemberships.userId, "ben"));
     const result = await staffMoveTraveler(
       database,
       trip.id,

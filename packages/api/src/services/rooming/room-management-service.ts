@@ -3,6 +3,10 @@ import { and, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../../auth";
 import { recordRoomAssignmentHistory } from "../../datamodel/room-assignment-history.repository";
 import { staleRoomRequestsForRooms } from "../../datamodel/room-request.repository";
+import {
+  getTripMembershipRole,
+  getTripWriteDenial,
+} from "../../datamodel/trip-membership.repository";
 import * as schema from "../../schema";
 import { reconcileTrainTicketSeats } from "../tickets/train-ticket-pool";
 
@@ -16,6 +20,13 @@ export async function staffMoveTraveler(
   exchangeWithUserId?: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const [traveler] = await transaction
       .select({ userId: schema.tripMemberships.userId })
       .from(schema.tripMemberships)
@@ -241,6 +252,13 @@ export async function staffUnassignTraveler(
   actorUserId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const [traveler] = await transaction
       .select({ userId: schema.tripMemberships.userId })
       .from(schema.tripMemberships)
@@ -352,9 +370,10 @@ export async function setRoomLocked(
   roomId: string,
   userId: string,
   locked: boolean,
-  isStaff: boolean,
 ) {
   return database.transaction(async (transaction) => {
+    const member = await getTripMembershipRole(transaction, tripId, userId);
+    if (!member) return { error: "not_found" as const };
     const [room] = await transaction
       .select({
         isLocked: schema.rooms.isLocked,
@@ -364,7 +383,7 @@ export async function setRoomLocked(
       .where(and(eq(schema.rooms.tripId, tripId), eq(schema.rooms.id, roomId)))
       .limit(1);
     if (!room) return { error: "not_found" as const };
-    if (!isStaff) {
+    if (member.role === "traveler") {
       const [occupancy] = await transaction
         .select({ userId: schema.roomAssignments.userId })
         .from(schema.roomAssignments)

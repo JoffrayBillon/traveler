@@ -201,13 +201,23 @@ export type TransportGroupSaveInput = {
   }[];
 };
 
+import { getTripWriteDenial } from "./trip-membership.repository";
+
 export async function saveTransportGroup(
   database: AppDatabase,
   tripId: string,
   input: TransportGroupSaveInput,
+  actorId: string,
   groupId?: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const id = groupId ?? randomUUID();
     if (groupId) {
       const [existing] = await transaction
@@ -610,8 +620,16 @@ export async function deleteTransportGroup(
   database: AppDatabase,
   tripId: string,
   groupId: string,
+  actorId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const ticketDocs = schema.trainTicketDocuments;
     const segments = schema.transportGroupSegments;
     const [ticket] = await transaction

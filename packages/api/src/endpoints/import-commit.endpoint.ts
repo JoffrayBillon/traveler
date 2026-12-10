@@ -6,6 +6,7 @@ import {
   commitImportSource,
   DuplicateNormalizedEmailError,
   ImportCommitConflict,
+  ImportWriteDenied,
   InvalidStaffImportRowSelectionError,
 } from "../services/imports/commit-import";
 import { isImportSourceType } from "../services/imports/import-source";
@@ -69,6 +70,11 @@ export function registerImportCommitEndpoint(
       if ("errors" in commit) return context.json(commit, 422);
       return context.json({ status: "imported", result: commit.result });
     } catch (error) {
+      if (error instanceof ImportWriteDenied)
+        return context.json(
+          { error: error.code },
+          error.code === "not_found" ? 404 : 403,
+        );
       if (error instanceof ImportCommitConflict)
         return context.json({ error: error.code }, 409);
       if (error instanceof InvalidStaffImportRowSelectionError)

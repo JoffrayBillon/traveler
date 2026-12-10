@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lte } from "drizzle-orm";
 import type { AppDatabase } from "../../auth";
+import { getTripWriteDenial } from "../../datamodel/trip-membership.repository";
 import * as schema from "../../schema";
 import {
   getImportBaselineHash,
@@ -53,23 +54,34 @@ export async function previewImportSource(
     agencyRows = matchedRows;
   }
 
-  const now = new Date();
-  await database
-    .delete(schema.tripImportPreviews)
-    .where(lte(schema.tripImportPreviews.expiresAt, now));
   const previewId = randomUUID();
-  await database.insert(schema.tripImportPreviews).values({
-    id: previewId,
-    tripId,
-    actorUserId,
-    sourceType,
-    contentHash: createHash("sha256")
-      .update(new Uint8Array(data))
-      .digest("hex"),
-    baseSnapshotHash,
-    expiresAt: new Date(now.getTime() + 15 * 60_000),
-    createdAt: now,
+  const denial = await database.transaction(async (transaction) => {
+    const denied = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "manager",
+    );
+    if (denied) return denied;
+    const now = new Date();
+    await transaction
+      .delete(schema.tripImportPreviews)
+      .where(lte(schema.tripImportPreviews.expiresAt, now));
+    await transaction.insert(schema.tripImportPreviews).values({
+      id: previewId,
+      tripId,
+      actorUserId,
+      sourceType,
+      contentHash: createHash("sha256")
+        .update(new Uint8Array(data))
+        .digest("hex"),
+      baseSnapshotHash,
+      expiresAt: new Date(now.getTime() + 15 * 60_000),
+      createdAt: now,
+    });
+    return null;
   });
+  if (denial) return { error: denial } as const;
   return {
     previewId,
     sourceType,

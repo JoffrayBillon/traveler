@@ -12,6 +12,7 @@ export function saveRoomInventory(
   database: AppDatabase,
   tripId: string,
   inventory: { capacity: number; quantity: number }[],
+  actorId: string,
 ) {
-  return replaceRoomInventory(database, tripId, inventory);
+  return replaceRoomInventory(database, tripId, inventory, actorId);
 }

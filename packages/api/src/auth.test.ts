@@ -1721,6 +1721,7 @@ describe("invite-only magic-link authentication", () => {
         trip.id,
         account.userId,
         "new@example.com",
+        account.userId,
       ),
     ).toMatchObject({ status: "updated" });
     expect(

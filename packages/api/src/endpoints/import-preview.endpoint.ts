@@ -51,6 +51,11 @@ export function registerImportPreviewEndpoint(
       sourceType as ImportSourceType,
       await file.arrayBuffer(),
     );
+    if ("error" in preview)
+      return context.json(
+        { error: preview.error },
+        preview.error === "not_found" ? 404 : 403,
+      );
     if ("errors" in preview) return context.json(preview, 422);
     return context.json(preview);
   });
