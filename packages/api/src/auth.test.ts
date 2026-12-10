@@ -900,10 +900,77 @@ describe("invite-only magic-link authentication", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      link: expect.stringContaining("/api/auth/magic-link/verify"),
-    });
+    const { link } = (await response.json()) as { link: string };
+    expect(link).toContain("/api/auth/magic-link/verify");
     expect(sendEmail).toHaveBeenCalledOnce();
+    const audit = () =>
+      services.database.select().from(schema.participantAssistance);
+    expect(await audit()).toMatchObject([
+      {
+        kind: "copied_link",
+        actorUserId: manager.userId,
+        targetUserId: participantId,
+        tripId: trip.id,
+        redeemedAt: null,
+        sessionId: null,
+      },
+    ]);
+    const verify = new URL(link);
+    const handover = await app.request(link, {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: verify.origin },
+      body: verify.searchParams,
+    });
+    expect(handover.headers.get("set-cookie")).toBeTruthy();
+    expect(await audit()).toMatchObject([
+      {
+        redeemedAt: expect.any(Date),
+        sessionId: expect.any(String),
+        verificationId: null,
+        openedByIssuer: true,
+      },
+    ]);
+    const copiedSession =
+      handover.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: copiedSession } }))
+        .status,
+    ).toBe(200);
+    const other = await createTripsStore(services.database).create(
+      "Second trip",
+    );
+    await services.database.insert(schema.tripMemberships).values({
+      id: "second-trip-member",
+      tripId: other.id,
+      userId: participantId,
+      role: "traveler",
+      firstName: "Fixture",
+      lastName: "Member",
+    });
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: copiedSession } }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: cookie } })).status,
+    ).toBe(200);
+    expect(
+      (
+        await app.request(
+          `/api/trips/${trip.id}/participants/${participantId}/login-link`,
+          { method: "POST", headers: { Cookie: cookie } },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      await updateParticipantEmail(
+        services.database,
+        trip.id,
+        participantId,
+        "shared@example.test",
+        manager.userId,
+      ),
+    ).toEqual({ status: "forbidden" });
   });
 
   it("stores staff trip details and exposes them only inside that trip", async () => {
@@ -1724,6 +1791,14 @@ describe("invite-only magic-link authentication", () => {
         account.userId,
       ),
     ).toMatchObject({ status: "updated" });
+    expect(
+      await services.database
+        .select({
+          kind: schema.participantAssistance.kind,
+          actor: schema.participantAssistance.actorUserId,
+        })
+        .from(schema.participantAssistance),
+    ).toEqual([{ kind: "email_change", actor: account.userId }]);
     expect(
       await services.database
         .select({ id: schema.verifications.id })

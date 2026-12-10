@@ -90,8 +90,14 @@ function createAuthAdapter(database: AppDatabase | AuthTransaction) {
   });
 }
 
+type SessionObserver = (session: {
+  id: string;
+  userId: string;
+}) => Promise<void>;
+
 function createSessionHooks(
   database: Pick<AppDatabase, "select" | "update">,
+  onSessionCreated?: SessionObserver,
 ): BetterAuthOptions["databaseHooks"] {
   return {
     session: {
@@ -105,6 +111,7 @@ function createSessionHooks(
           return memberships.length > 0;
         },
         after: async (session) => {
+          await onSessionCreated?.(session);
           await database
             .update(schema.tripMemberships)
             .set({ lastLoginAt: new Date() })
@@ -118,11 +125,12 @@ function createSessionHooks(
 export function bindAuthToVerificationTransaction(
   auth: AuthServices["auth"],
   transaction: AuthTransaction,
+  onSessionCreated?: SessionObserver,
 ) {
   return betterAuth({
     ...auth.options,
     database: createAuthAdapter(transaction),
-    databaseHooks: createSessionHooks(transaction),
+    databaseHooks: createSessionHooks(transaction, onSessionCreated),
     // The verification quota is reserved outside this transaction, including failed attempts.
     rateLimit: { enabled: false },
   });
