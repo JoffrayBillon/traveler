@@ -3,7 +3,6 @@ packages:
   - packages/*
 
 allowBuilds:
-  esbuild@0.18.20: true
   esbuild@0.25.12: true
   esbuild@0.28.2: true
 
@@ -23,3 +22,7 @@ overrides:
   "@vercel/oidc@3.8.10>@vercel/cli-config": 0.3.8
   "@vercel/oidc@4.0.5>@vercel/cli-config": 0.3.8
   "exceljs@4.4.0>unzipper": 0.12.5
+  "exceljs@4.4.0>uuid": 11.1.1
+  "archiver-utils@2.1.0>glob": 14.0.6
+  "archiver-utils@3.0.4>glob": 14.0.6
+  "@esbuild-kit/core-utils@3.3.2>esbuild": 0.25.12
