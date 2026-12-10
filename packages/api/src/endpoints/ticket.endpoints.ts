@@ -10,6 +10,7 @@ import {
 import type { TicketBlobStorage } from "../ports/ticket-storage";
 import * as schema from "../schema";
 import { getSession } from "../services/auth/get-session";
+import { hasTicketFileSignature } from "../services/tickets/ticket-file-signature";
 import { uploadPrivateTicket } from "../services/tickets/upload-private-ticket";
 
 export function registerTicketEndpoints(
@@ -68,12 +69,7 @@ export function registerTicketEndpoints(
     if (file.size < 1 || file.size > 4 * 1024 * 1024) {
       return context.json({ error: "file_size_not_allowed" }, 413);
     }
-    const allowedTypes = new Set([
-      "application/pdf",
-      "image/jpeg",
-      "image/png",
-    ]);
-    if (!allowedTypes.has(file.type))
+    if (!(await hasTicketFileSignature(file)))
       return context.json({ error: "file_type_not_allowed" }, 415);
     if (!ticketStorageAvailable()) {
       return context.json({ error: "ticket_storage_unavailable" }, 503);

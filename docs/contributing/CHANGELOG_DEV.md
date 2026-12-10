@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Transport — Validate individual ticket file signatures
+
+- Match the file signature to the declared PDF, JPEG or PNG media type before storing individual tickets.
+- Test status: API, image and ticket fixtures and pnpm check run locally. Mobile Preview confirmation pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
