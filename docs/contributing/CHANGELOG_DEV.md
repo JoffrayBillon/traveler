@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Operations — Require explicit provisioning and production configuration
+
+- Keep historical migration records and existing managers while preventing pending bootstrap SQL from seeding an account. Reject sample credentials and require the cron secret on the Vercel production API profile.
+- Test status: isolated fresh and previously migrated databases, all environment profiles, and pnpm check run locally. Provider recovery and credential isolation attestations pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
