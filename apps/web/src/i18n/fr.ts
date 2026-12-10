@@ -683,7 +683,27 @@ export const fr = {
   agencySpreadsheetRoomCapacityMismatch:
     "La matrice de l’agence ne correspond pas aux capacités du plan des chambres. Vérifiez l’inventaire et le fichier.",
   agencySpreadsheetCouldNotBePrepared:
-    "Impossible de préparer le fichier de l’agence. Vérifiez le modèle et réessayez.",
+    "Impossible de préparer le fichier de l’agence pour le moment. Réessayez.",
+  agencySpreadsheetInventoryMissing:
+    "La matrice ne contient pas d’inventaire de chambres exploitable.",
+  agencySpreadsheetSheetMissing:
+    "L’onglet « SKI TRAIN HOTEL » est absent. Sélectionnez la matrice originale de l’agence.",
+  agencySpreadsheetHeadersMissing:
+    "Des colonnes requises manquent dans l’onglet « SKI TRAIN HOTEL ». Sélectionnez la matrice originale de l’agence.",
+  agencySpreadsheetTemplateUnreadable:
+    "Ce classeur Excel est illisible ou dépasse la limite de taille décompressée. Essayez la matrice originale de l’agence.",
+  agencySpreadsheetFileTypeRequired:
+    "Sélectionnez un fichier Excel au format .xlsx.",
+  agencySpreadsheetFileSizeInvalid:
+    "Le classeur doit contenir au moins une donnée et peser au maximum 4 Mo.",
+  agencySpreadsheetLocalReadFailed:
+    "Le navigateur n’a pas pu lire le fichier sélectionné. Copiez le classeur dans Téléchargements, puis sélectionnez cette copie.",
+  agencySpreadsheetNetworkFailed:
+    "L’envoi du modèle a échoué avant de recevoir une réponse du serveur. Réessayez.",
+  agencySpreadsheetSignInRequired:
+    "Reconnectez-vous pour préparer le fichier de l’agence.",
+  agencySpreadsheetAccessDenied:
+    "Votre rôle ne permet pas de préparer le fichier de l’agence.",
   theImportFailedReviewTheSpreadsheetAgain:
     "L’import a échoué. Analysez à nouveau le classeur.",
   theFileImportFailed: "L’import du fichier a échoué.",
