@@ -46,3 +46,14 @@ FROM "rateLimit", cutoff WHERE "lastRequest" <= now_ms - 86400000;
 Use separate development, preview and production resources and credentials. The current feature-preview workflow has no database credentials; provision an isolated preview database before enabling them rather than sharing `traveler-dev` or production with arbitrary feature code. The trusted `dev` and `main` deployment workflows fetch only the matching Vercel environment variables with `vercel env run` for the explicit migration step; they do not copy database tokens into GitHub secrets or files. The `dev` workflow uses `workflow_run` to execute the trusted workflow definition from the default branch. Those workflow changes take effect for `dev` after they reach the default branch; until then its existing default-branch workflow handles deployments. Redact secrets, ticket contents and authentication links from logs. Define retention, backup and restoration checks before real traveler data is stored. An Excel rooming export does not replace a database backup. Do not silently fall back to a fake successful external response.
 
 Dependency versions and lockfile are reviewed together. The workspace permits the specific esbuild version's required installation script only. CI jobs that execute unreviewed pull-request code receive no deployment secrets. Do not use `pull_request_target` to run a PR checkout with elevated credentials.
+
+### Private deletion queue age
+
+Inspect the following aggregate after the daily retention run or after a storage failure. It reports no object paths. A missing enqueue timestamp means the row predates timestamp recording or was inserted by an older application. The timestamp is retained through retries, so a failed run does not reset the backlog age.
+
+```sql
+SELECT count(*) AS pending,
+       count(*) FILTER (WHERE queued_at IS NULL) AS unknown_queue_age,
+       (unixepoch() * 1000 - min(queued_at)) / 1000 AS oldest_known_age_seconds
+FROM pending_ticket_blob_deletions;
+```

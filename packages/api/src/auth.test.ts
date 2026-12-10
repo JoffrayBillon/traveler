@@ -495,7 +495,13 @@ it("requires a manager and the exact email to erase trip data and revoke the las
   await flushBackgroundTasks(services.backgroundTasks);
   expect(
     await database.select().from(schema.pendingTicketBlobDeletions),
-  ).toEqual([{ blobPath: "local/alex-ticket", availableAt: 0 }]);
+  ).toEqual([
+    {
+      blobPath: "local/alex-ticket",
+      availableAt: 0,
+      queuedAt: expect.any(Number),
+    },
+  ]);
   expect(deleteBlob).toHaveBeenNthCalledWith(1, "local/alex-ticket");
   const denied = await app.request("/api/cron/purge-expired-trips");
   expect(denied.status).toBe(401);

@@ -274,10 +274,15 @@ it.each([true, false])(
         await database.select().from(schema.pendingTicketBlobDeletions),
       ).toEqual(
         expect.arrayContaining([
-          { blobPath: "local/expired/ticket", availableAt: 0 },
+          {
+            blobPath: "local/expired/ticket",
+            availableAt: 0,
+            queuedAt: expect.any(Number),
+          },
           {
             blobPath: "local/trips/expired/logos/expired-logo-v1",
             availableAt: 0,
+            queuedAt: expect.any(Number),
           },
         ]),
       );
