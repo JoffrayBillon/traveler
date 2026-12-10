@@ -16,6 +16,10 @@ engineStrict: true
 patchedDependencies:
   exceljs@4.4.0: patches/exceljs@4.4.0.patch
 
+# Remove these resolutions when the parent packages adopt the fixes.
 overrides:
   "execa@5.1.1>cross-spawn": 7.1.2
   "@libsql/isomorphic-ws@0.1.5>ws": 8.23.1
+  "@vercel/oidc@3.8.10>@vercel/cli-config": 0.3.8
+  "@vercel/oidc@4.0.5>@vercel/cli-config": 0.3.8
+  "exceljs@4.4.0>unzipper": 0.12.5
