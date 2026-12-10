@@ -15,3 +15,7 @@ saveExact: true
 engineStrict: true
 patchedDependencies:
   exceljs@4.4.0: patches/exceljs@4.4.0.patch
+
+overrides:
+  "execa@5.1.1>cross-spawn": 7.1.2
+  "@libsql/isomorphic-ws@0.1.5>ws": 8.23.1

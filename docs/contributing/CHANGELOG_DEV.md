@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Dependencies — Pin compatible transitive fixes
+
+- Select patched cross-spawn and ws releases within the dependency ranges declared by Execa and the libSQL WebSocket adapter.
+- Test status: frozen install, dependency audit comparison and pnpm check run locally.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
