@@ -10,7 +10,7 @@ import { createTripsStore } from "../trips";
 import { previewValidatedRoster } from "./validated-roster";
 import { importValidatedRoster } from "./validated-roster-import";
 
-it("updates roster gender only when an explicit value is supplied", async () => {
+it("keeps an existing enrollment and organizer edits while previewing and updating payment", async () => {
   const client = createClient({ url: "file::memory:" });
   try {
     const database = drizzle({ client, schema });
@@ -27,10 +27,10 @@ it("updates roster gender only when an explicit value is supplied", async () => 
       lastName: "Example",
       email: "alex@example.test",
       gender: "F",
-      activityProfile: "ski",
-      paymentStatus: "paid",
-      amountPaidMinor: 1000,
-      amountDueMinor: 0,
+      activityProfile: "spa",
+      paymentStatus: "partially_paid",
+      amountPaidMinor: 400,
+      amountDueMinor: 600,
     };
     const withoutGender = { ...row, gender: null };
     const membership = () =>
@@ -45,11 +45,27 @@ it("updates roster gender only when an explicit value is supplied", async () => 
         .where(eq(schema.tripRegistrations.tripId, trip.id));
 
     await importValidatedRoster(database, trip.id, [row]);
+    await database
+      .update(schema.travelerDetails)
+      .set({
+        activityProfile: "ski",
+        skiDayThree: true,
+        transportChoice: "unconfirmed",
+      })
+      .where(eq(schema.travelerDetails.tripId, trip.id));
+    await database
+      .update(schema.tripRegistrations)
+      .set({ transportMode: "none" })
+      .where(eq(schema.tripRegistrations.tripId, trip.id));
     const preview = await previewValidatedRoster(database, trip.id, [
       withoutGender,
     ]);
     expect(preview.changes).toMatchObject([
-      { action: "unchanged", values: [] },
+      {
+        action: "unchanged",
+        values: [],
+        preservedActivityProfile: { current: "ski", file: "spa" },
+      },
     ]);
     await importValidatedRoster(database, trip.id, [withoutGender]);
     expect(await registration()).toMatchObject([{ gender: "F" }]);
@@ -57,27 +73,78 @@ it("updates roster gender only when an explicit value is supplied", async () => 
       { gender: "F", genderConfirmed: false },
     ]);
 
-    const withCorrection = { ...row, gender: "M" as const };
+    const withCorrection = {
+      ...row,
+      firstName: "Ancien prénom",
+      email: "old@example.test",
+      gender: "M" as const,
+      paymentStatus: "paid" as const,
+      amountPaidMinor: 1000,
+      amountDueMinor: 0,
+    };
     const correctionPreview = await previewValidatedRoster(database, trip.id, [
       withCorrection,
     ]);
     expect(correctionPreview.changes).toMatchObject([
       {
         action: "updated",
-        values: [{ field: "gender", before: "F", after: "M" }],
+        firstName: "Alex",
+        preservedActivityProfile: { current: "ski", file: "spa" },
+        values: [
+          { field: "paymentStatus", before: "partially_paid", after: "paid" },
+          { field: "amountPaidMinor", before: 400, after: 1000 },
+          { field: "amountDueMinor", before: 600, after: 0 },
+        ],
       },
     ]);
-    await importValidatedRoster(database, trip.id, [withCorrection]);
-    expect(await registration()).toMatchObject([{ gender: "M" }]);
+    expect(
+      await importValidatedRoster(database, trip.id, [withCorrection]),
+    ).toEqual({
+      created: 0,
+      updated: 1,
+      cancelled: 0,
+    });
+    expect(
+      await importValidatedRoster(database, trip.id, [withCorrection]),
+    ).toEqual({
+      created: 0,
+      updated: 0,
+      cancelled: 0,
+    });
+    expect(await registration()).toMatchObject([
+      {
+        gender: "F",
+        firstName: "Alex",
+        sourceEmail: "alex@example.test",
+        activityProfile: "spa",
+        paymentStatus: "paid",
+        amountDueMinor: 0,
+      },
+    ]);
     expect(await membership()).toMatchObject([
-      { gender: "M", genderConfirmed: false },
+      { gender: "F", genderConfirmed: false, firstName: "Alex" },
+    ]);
+    expect(await database.select().from(schema.travelerDetails)).toMatchObject([
+      {
+        activityProfile: "ski",
+        skiDayThree: true,
+        transportChoice: "unconfirmed",
+      },
     ]);
 
+    expect(
+      (await previewValidatedRoster(database, trip.id, [])).changes,
+    ).toMatchObject([
+      {
+        action: "removed",
+        values: [{ field: "status", before: "validated", after: "cancelled" }],
+      },
+    ]);
     await importValidatedRoster(database, trip.id, []);
     expect(await membership()).toEqual([]);
     await importValidatedRoster(database, trip.id, [withoutGender]);
     expect(await membership()).toMatchObject([
-      { gender: "M", genderConfirmed: false },
+      { gender: "F", genderConfirmed: false },
     ]);
 
     await database
@@ -87,7 +154,7 @@ it("updates roster gender only when an explicit value is supplied", async () => 
     await importValidatedRoster(database, trip.id, [withoutGender]);
     await importValidatedRoster(database, trip.id, [row]);
     expect(await membership()).toMatchObject([
-      { gender: "M", genderConfirmed: true },
+      { gender: "F", genderConfirmed: true },
     ]);
   } finally {
     client.close();

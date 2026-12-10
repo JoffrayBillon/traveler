@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Imports — Preserve existing validated registrations
+
+- Update payment status and amounts on matched references, preserve traveler information, and show ignored activity differences alongside the changes awaiting confirmation.
+- Test status: `pnpm check` passed. Tests cover organizer edits, payment diffs, repeated snapshots, cancellations, detailed orders imported first, and the review display.
+
 ## 2026-12-10 — Transport — Exercise private ticket handover
 
 - Exercise storage retry, group publication, private document delivery and the copied sign-in link using synthetic participants and storage.

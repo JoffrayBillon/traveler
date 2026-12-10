@@ -1,21 +1,9 @@
 import { eq } from "drizzle-orm";
 import type { AppDatabase } from "../auth";
-import { normalizeEmail } from "../email";
 import * as schema from "../schema";
 import type { ValidatedRosterRow } from "../source-import/types";
 import { compareRegistrationFields } from "./registration-preview";
-
-const fields = [
-  "status",
-  "sourceEmail",
-  "firstName",
-  "lastName",
-  "gender",
-  "activityProfile",
-  "paymentStatus",
-  "amountPaidMinor",
-  "amountDueMinor",
-] as const;
+import { planValidatedRosterRow } from "./validated-roster-fields";
 
 export async function previewValidatedRoster(
   database: AppDatabase,
@@ -27,25 +15,41 @@ export async function previewValidatedRoster(
     .from(schema.tripRegistrations)
     .where(eq(schema.tripRegistrations.tripId, tripId));
   const byReference = new Map(existing.map((row) => [row.reference, row]));
+  const details = await database
+    .select({
+      userId: schema.travelerDetails.userId,
+      activityProfile: schema.travelerDetails.activityProfile,
+    })
+    .from(schema.travelerDetails)
+    .where(eq(schema.travelerDetails.tripId, tripId));
+  const detailByUser = new Map(
+    details.map((detail) => [detail.userId, detail]),
+  );
   const incoming = new Set(rows.map((row) => row.reference));
   const changes = rows.map((row) => {
     const current = byReference.get(row.reference);
-    const values = compareRegistrationFields(fields, current, {
-      ...row,
-      status: "validated",
-      sourceEmail: normalizeEmail(row.email),
-      gender: row.gender ?? current?.gender ?? null,
-      paymentStatus: row.paymentStatus ?? current?.paymentStatus ?? null,
-      amountPaidMinor: row.amountPaidMinor ?? current?.amountPaidMinor ?? null,
-      amountDueMinor: row.amountDueMinor ?? current?.amountDueMinor ?? null,
-    });
+    const plan = planValidatedRosterRow(row, current);
+    const detail = current?.userId
+      ? detailByUser.get(current.userId)
+      : undefined;
+    const activityProfile = detail
+      ? detail.activityProfile
+      : plan.values.activityProfile;
     return {
       row: row.row,
       reference: row.reference,
-      firstName: row.firstName,
-      lastName: row.lastName,
-      action: !current ? "added" : values.length ? "updated" : "unchanged",
-      values,
+      firstName: plan.values.firstName,
+      lastName: plan.values.lastName,
+      action: plan.action,
+      values: plan.changes,
+      ...(activityProfile !== row.activityProfile
+        ? {
+            preservedActivityProfile: {
+              current: activityProfile,
+              file: row.activityProfile,
+            },
+          }
+        : {}),
     };
   });
   const removed = existing.filter(

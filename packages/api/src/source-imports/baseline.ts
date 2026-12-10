@@ -47,6 +47,7 @@ export async function getImportBaselineHash(
     database
       .select({
         userId: schema.travelerDetails.userId,
+        activityProfile: schema.travelerDetails.activityProfile,
         outboundSeat: schema.travelerDetails.outboundSeat,
         returnSeat: schema.travelerDetails.returnSeat,
         transportChoice: schema.travelerDetails.transportChoice,
