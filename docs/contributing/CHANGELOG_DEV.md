@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — Transport — Bring PDF import onto the current dev schema
+
+- Port the organizer PDF analysis and review workflow to the current branch and regenerate the additive migration after the existing transport, logos and trip changes.
+- Test status: focused PDF, ticket and organizer tests and pnpm check run locally. Agency fixture and organizer Preview validation pending.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.
