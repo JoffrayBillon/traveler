@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import type { AppDatabase } from "../auth";
 import * as schema from "../schema";
+import { getTripWriteDenial } from "./trip-membership.repository";
 
 export async function appointCompanion(
   database: AppDatabase,
@@ -9,8 +10,16 @@ export async function appointCompanion(
   email: string,
   firstName: string,
   lastName: string,
+  actorId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "manager",
+    );
+    if (denial) return { error: denial };
     const existingUsers = await transaction
       .select({ id: schema.users.id, email: schema.users.email })
       .from(schema.users)
@@ -77,8 +86,16 @@ export async function createTravelerMembership(
   email: string,
   firstName: string,
   lastName: string,
+  actorId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "manager",
+    );
+    if (denial) return { error: denial };
     const existingUsers = await transaction
       .select({ id: schema.users.id })
       .from(schema.users)

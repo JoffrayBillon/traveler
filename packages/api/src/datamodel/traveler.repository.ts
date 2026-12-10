@@ -226,7 +226,7 @@ export async function saveTravelerCarpoolPreferences(
 }
 
 export async function updateTripName(
-  database: AppDatabase,
+  database: Pick<AppDatabase, "update">,
   tripId: string,
   name: string,
   endsOn?: string | null,

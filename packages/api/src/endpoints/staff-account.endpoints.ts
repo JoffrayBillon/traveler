@@ -56,7 +56,12 @@ export function registerStaffAccountEndpoints(
       tripId,
       targetUserId,
       email,
-    );
+      session.user.id,
+    ).catch(() => ({ status: "participant_update_failed" as const }));
+    if (result.status === "forbidden")
+      return context.json({ error: result.status }, 403);
+    if (result.status === "participant_update_failed")
+      return context.json({ error: result.status }, 503);
     if (result.status === "not_found")
       return context.json({ error: "not_found" }, 404);
     if (result.status === "email_in_use")

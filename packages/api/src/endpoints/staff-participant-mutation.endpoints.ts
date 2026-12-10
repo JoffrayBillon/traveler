@@ -3,6 +3,7 @@ import type { Hono } from "hono";
 import { parsePhoneNumberFromString } from "libphonenumber-js/max";
 import type { AuthServices } from "../auth";
 import { refreshRoomComposition } from "../datamodel/traveler.repository";
+import { getTripWriteDenial } from "../datamodel/trip-membership.repository";
 import * as schema from "../schema";
 import { getSession } from "../services/auth/get-session";
 import { saveParticipantFromOrganizer } from "../services/participant-editor-service";
@@ -105,6 +106,13 @@ export function registerStaffParticipantMutationEndpoints(
         return context.json({ error: "invalid_activity" }, 400);
       const result = await services.database.transaction(
         async (transaction) => {
+          const denial = await getTripWriteDenial(
+            transaction,
+            tripId,
+            session.user.id,
+            "staff",
+          );
+          if (denial) return { error: denial };
           const option = await prepareSkiDayThreeStaffWrite(
             transaction,
             tripId,
@@ -135,7 +143,14 @@ export function registerStaffParticipantMutationEndpoints(
         },
       );
       if (result)
-        return context.json(result, result.error === "not_found" ? 404 : 409);
+        return context.json(
+          result,
+          result.error === "not_found"
+            ? 404
+            : result.error === "forbidden"
+              ? 403
+              : 409,
+        );
       return context.json({ status: "saved" });
     },
   );
@@ -180,10 +195,16 @@ export function registerStaffParticipantMutationEndpoints(
       tripId,
       userId,
       role,
+      session.user.id,
     );
     if (roleUpdate === "not_found")
       return context.json({ error: "not_found" }, 404);
-    if (roleUpdate === "last_manager_required")
+    if (roleUpdate === "forbidden")
+      return context.json({ error: roleUpdate }, 403);
+    if (
+      roleUpdate === "last_manager_required" ||
+      roleUpdate === "cannot_change_own_role"
+    )
       return context.json({ error: roleUpdate }, 409);
     return context.json({ status: "updated", role });
   });
@@ -269,70 +290,67 @@ export function registerStaffParticipantMutationEndpoints(
             !parsedPhone?.isValid()))
       )
         return context.json({ error: "invalid_profile" }, 400);
-      const [target] = await services.database
-        .select({
-          gender: schema.tripMemberships.gender,
-          roomId: schema.roomAssignments.roomId,
-        })
-        .from(schema.tripMemberships)
-        .leftJoin(
-          schema.roomAssignments,
-          and(
-            eq(schema.roomAssignments.tripId, schema.tripMemberships.tripId),
-            eq(schema.roomAssignments.userId, schema.tripMemberships.userId),
-          ),
-        )
-        .where(
-          and(
-            eq(schema.tripMemberships.tripId, tripId),
-            eq(schema.tripMemberships.userId, userId),
-          ),
-        )
-        .limit(1);
-      if (!target) return context.json({ error: "not_found" }, 404);
-      const now = new Date();
-      const emergencyContactIsComplete = Boolean(
-        emergencyContactFirstName &&
-          emergencyContactLastName &&
-          parsedPhone?.isValid(),
-      );
-      await services.database.transaction(async (transaction) => {
-        await transaction
-          .update(schema.tripMemberships)
-          .set({
-            firstName,
-            lastName,
-            gender,
-            genderConfirmed: gender !== null,
-          })
-          .where(
-            and(
-              eq(schema.tripMemberships.tripId, tripId),
-              eq(schema.tripMemberships.userId, userId),
-            ),
-          );
-        await transaction
-          .insert(schema.travelerProfiles)
-          .values({
+      const denial = await services.database.transaction(
+        async (transaction) => {
+          const denied = await getTripWriteDenial(
+            transaction,
             tripId,
-            userId,
-            firstName,
-            lastName,
-            dietaryRequirements,
-            allergens,
-            emergencyContactFirstName,
-            emergencyContactLastName,
-            emergencyContactPhone: parsedPhone?.number ?? "",
-            completedAt:
-              gender !== null && emergencyContactIsComplete ? now : null,
-            updatedAt: now,
-          })
-          .onConflictDoUpdate({
-            target: [
-              schema.travelerProfiles.tripId,
-              schema.travelerProfiles.userId,
-            ],
-            set: {
+            session.user.id,
+            "staff",
+          );
+          if (denied) return denied;
+          const [target] = await transaction
+            .select({
+              gender: schema.tripMemberships.gender,
+              roomId: schema.roomAssignments.roomId,
+            })
+            .from(schema.tripMemberships)
+            .leftJoin(
+              schema.roomAssignments,
+              and(
+                eq(
+                  schema.roomAssignments.tripId,
+                  schema.tripMemberships.tripId,
+                ),
+                eq(
+                  schema.roomAssignments.userId,
+                  schema.tripMemberships.userId,
+                ),
+              ),
+            )
+            .where(
+              and(
+                eq(schema.tripMemberships.tripId, tripId),
+                eq(schema.tripMemberships.userId, userId),
+              ),
+            )
+            .limit(1);
+          if (!target) return "not_found" as const;
+          const now = new Date();
+          const emergencyContactIsComplete = Boolean(
+            emergencyContactFirstName &&
+              emergencyContactLastName &&
+              parsedPhone?.isValid(),
+          );
+          await transaction
+            .update(schema.tripMemberships)
+            .set({
+              firstName,
+              lastName,
+              gender,
+              genderConfirmed: gender !== null,
+            })
+            .where(
+              and(
+                eq(schema.tripMemberships.tripId, tripId),
+                eq(schema.tripMemberships.userId, userId),
+              ),
+            );
+          await transaction
+            .insert(schema.travelerProfiles)
+            .values({
+              tripId,
+              userId,
               firstName,
               lastName,
               dietaryRequirements,
@@ -343,11 +361,35 @@ export function registerStaffParticipantMutationEndpoints(
               completedAt:
                 gender !== null && emergencyContactIsComplete ? now : null,
               updatedAt: now,
-            },
-          });
-        if (target.roomId && target.gender !== gender)
-          await refreshRoomComposition(transaction, tripId, target.roomId);
-      });
+            })
+            .onConflictDoUpdate({
+              target: [
+                schema.travelerProfiles.tripId,
+                schema.travelerProfiles.userId,
+              ],
+              set: {
+                firstName,
+                lastName,
+                dietaryRequirements,
+                allergens,
+                emergencyContactFirstName,
+                emergencyContactLastName,
+                emergencyContactPhone: parsedPhone?.number ?? "",
+                completedAt:
+                  gender !== null && emergencyContactIsComplete ? now : null,
+                updatedAt: now,
+              },
+            });
+          if (target.roomId && target.gender !== gender)
+            await refreshRoomComposition(transaction, tripId, target.roomId);
+          return null;
+        },
+      );
+      if (denial)
+        return context.json(
+          { error: denial },
+          denial === "not_found" ? 404 : 403,
+        );
       return context.json({ status: "saved" });
     },
   );

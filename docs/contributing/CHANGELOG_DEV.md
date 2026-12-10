@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-10 — API — Recheck manager rights in write transactions
+
+- Recheck authorizations during role and email updates, participant and companion creation, trip rename, import commit, room management, transport and staff profile updates. Preserve the existing early checks and distinguish database failures from email conflicts.
+- Test status: focused authorization, auth and retention tests and pnpm check run locally.
+
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 
 - Collapse meeting and segment editors into summary cards. Keep React Aria's localized, minute-granularity DatePicker with whole-value copy and paste. Initialize the arrival calendar from the departure date and display local times with day offsets in the traveler itinerary.

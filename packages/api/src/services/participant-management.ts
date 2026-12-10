@@ -5,6 +5,7 @@ import {
   createTravelerMembership,
   appointCompanion as persistCompanion,
 } from "../datamodel/participant-creation.repository";
+import { getTripWriteDenial } from "../datamodel/trip-membership.repository";
 import { normalizeEmail } from "../email";
 import * as schema from "../schema";
 
@@ -17,10 +18,24 @@ export async function updateParticipantRole(
   tripId: string,
   userId: string,
   role: "traveler" | "companion" | "manager",
+  actorId: string,
 ) {
-  return database.transaction((transaction) =>
-    updateParticipantRoleInTransaction(transaction, tripId, userId, role),
-  );
+  return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "manager",
+    );
+    if (denial) return denial;
+    if (userId === actorId) return "cannot_change_own_role" as const;
+    return updateParticipantRoleInTransaction(
+      transaction,
+      tripId,
+      userId,
+      role,
+    );
+  });
 }
 
 export async function updateParticipantRoleInTransaction(
@@ -70,6 +85,7 @@ export async function createTravelerParticipant(
   database: AppDatabase,
   tripId: string,
   body: unknown,
+  actorId: string,
 ) {
   const parsed = parseParticipantIdentity(body, 320);
   if (!parsed) return { error: "invalid_participant" } as const;
@@ -79,6 +95,7 @@ export async function createTravelerParticipant(
     parsed.email,
     parsed.firstName,
     parsed.lastName,
+    actorId,
   );
 }
 
@@ -86,6 +103,7 @@ export async function appointTripCompanion(
   database: AppDatabase,
   tripId: string,
   body: unknown,
+  actorId: string,
 ) {
   const parsed = parseParticipantIdentity(body);
   if (!parsed) return { error: "invalid_companion" } as const;
@@ -95,6 +113,7 @@ export async function appointTripCompanion(
     parsed.email,
     parsed.firstName,
     parsed.lastName,
+    actorId,
   );
 }
 
@@ -126,15 +145,23 @@ export async function updateParticipantEmail(
   tripId: string,
   userId: string,
   rawEmail: string,
+  actorId: string,
 ) {
-  const email = normalizeEmail(rawEmail);
-  try {
-    return await database.transaction((transaction) =>
-      updateParticipantEmailInTransaction(transaction, tripId, userId, email),
+  return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "manager",
     );
-  } catch {
-    return { status: "email_in_use" } as const;
-  }
+    if (denial) return { status: denial };
+    return updateParticipantEmailInTransaction(
+      transaction,
+      tripId,
+      userId,
+      rawEmail,
+    );
+  });
 }
 
 export async function updateParticipantEmailInTransaction(

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { AppDatabase } from "../../auth";
 import { normalizeTransportCity } from "../../datamodel/transport.repository";
+import { getTripWriteDenial } from "../../datamodel/trip-membership.repository";
 import { normalizeEmail } from "../../email";
 import * as schema from "../../schema";
 import {
@@ -14,6 +15,12 @@ import {
 } from "../../source-imports";
 import type { ImportSourceType } from "./import-source";
 import { parseImportSource } from "./import-source";
+
+export class ImportWriteDenied extends Error {
+  constructor(readonly code: "not_found" | "forbidden") {
+    super(code);
+  }
+}
 
 export class ImportCommitConflict extends Error {
   constructor(
@@ -112,6 +119,13 @@ export async function commitImportSource(
   // Claim the preview, validate the baseline and apply imported rows together.
   // A concurrent commit then observes either the old state or the complete new one.
   const result = await database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "manager",
+    );
+    if (denial) throw new ImportWriteDenied(denial);
     const [claimedPreview] = await transaction
       .delete(schema.tripImportPreviews)
       .where(

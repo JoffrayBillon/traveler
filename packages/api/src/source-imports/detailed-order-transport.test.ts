@@ -29,6 +29,14 @@ it.each([true, false])(
         createdAt: now,
         updatedAt: now,
       });
+      await database.insert(schema.tripMemberships).values({
+        id: "actor-membership",
+        tripId: trip.id,
+        userId: "actor",
+        role: "manager",
+        firstName: "Fixture",
+        lastName: "Organizer",
+      });
       await database.insert(schema.transportGroups).values({
         id: "existing",
         tripId: trip.id,

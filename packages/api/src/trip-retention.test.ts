@@ -102,7 +102,13 @@ it.each([true, false])(
         { id: "invalid", name: "Invalid date", endsOn: "2027-02-31" },
       ]);
       expect(
-        await renameTrip(database, "expired", "Expired trip", null),
+        await renameTrip(
+          database,
+          "expired",
+          "Expired trip",
+          null,
+          "fixture-actor",
+        ),
       ).toEqual({
         ok: false,
         error: "invalid_trip_end_date",
