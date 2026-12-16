@@ -80,6 +80,18 @@ describe("ParticipantDirectory", () => {
                       transportChoice: "none",
                       groupId: null,
                     },
+                    {
+                      ...participant,
+                      userId: "traveler-3",
+                      firstName: "Jules",
+                      lastName: "Voyageur",
+                      email: "jules@example.com",
+                      paymentStatus: "paid",
+                      lastLoginAt: "2026-10-30T12:00:00.000Z",
+                      skiDayThree: false,
+                      transportChoice: "unconfirmed",
+                      groupId: null,
+                    },
                   ],
                 }
               : {
@@ -117,6 +129,48 @@ describe("ParticipantDirectory", () => {
     );
 
     const transport = /Affectation.*transport/i;
+    const optionFilter = /3e jour de ski/i;
+    await screen.findByRole("button", { name: /Jules Voyageur/ });
+    const copyEmails = { name: "Copier les adresses e-mail" };
+    expect(screen.queryByRole("button", copyEmails)).not.toBeInTheDocument();
+    const search = screen.getByRole("searchbox", {
+      name: /Rechercher un participant/i,
+    });
+    await user.type(search, "voyageur");
+    const clipboard = vi.spyOn(navigator.clipboard, "writeText");
+    await user.click(screen.getByRole("button", copyEmails));
+    expect(clipboard).toHaveBeenLastCalledWith(
+      "alex@example.com;jules@example.com",
+    );
+    expect(screen.getByText("Adresses e-mail copiées.")).toBeVisible();
+    await user.clear(search);
+    await user.click(screen.getByRole("button", { name: optionFilter }));
+    await user.click(
+      await screen.findByRole("option", { name: "Sans le 3e jour" }),
+    );
+    expect(
+      screen.getByRole("button", { name: /Jules Voyageur/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Léa Martin|Alex Voyageur/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: optionFilter }));
+    await user.click(
+      await screen.findByRole("option", { name: "Avec le 3e jour" }),
+    );
+    clipboard.mockRejectedValueOnce(new Error("Clipboard unavailable"));
+    await user.click(screen.getByRole("button", copyEmails));
+    expect(clipboard).toHaveBeenLastCalledWith("alex@example.com");
+    expect(
+      screen.getByText("Impossible de copier les adresses e-mail."),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: /Léa Martin|Jules Voyageur/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Réinitialiser les filtres" }),
+    );
+
     await user.click(await screen.findByRole("button", { name: transport }));
     await user.click(
       await screen.findByRole("option", { name: "Paris Ski · Paris" }),
@@ -139,9 +193,6 @@ describe("ParticipantDirectory", () => {
     expect(
       screen.queryByRole("button", { name: /Alex Voyageur/ }),
     ).not.toBeInTheDocument();
-    const search = screen.getByRole("searchbox", {
-      name: /Rechercher un participant/i,
-    });
     await user.type(search, "alex");
     expect(screen.getByText(/Aucun utilisateur ne correspond/)).toBeVisible();
     await user.click(

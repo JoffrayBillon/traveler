@@ -1,5 +1,15 @@
 # Technical changelog
 
+## 2026-12-16 — Rooming — Complete agency workbook summaries
+
+- Export assigned departure groups with agency labels and summarize transport across all beds, configured rooms by type, and ski participation including the third day.
+- Test status: API suite passed. Verified the original 47-room workbook using synthetic occupants in the final room, and checked that the exported workbook can be read back for placements.
+
+## 2026-12-16 — Organizer directory — Filter ski options and copy recipients
+
+- Filter skiers by third-day inclusion and copy the filtered roster's email addresses in semicolon-separated form.
+- Test status: web suite passed, including combined filters and clipboard success and failure.
+
 ## 2026-12-10 — Rooming — Explain rejected agency exports
 
 - Read the selected workbook into memory before uploading. Display separate file-read, network and validation errors. Log the export validation status and code without workbook or participant data.

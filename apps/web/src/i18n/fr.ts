@@ -833,6 +833,13 @@ export const fr = {
   payment: "Paiement",
   allFilterValues: "Tout",
   participantFilterActivity: "Déclinaison",
+  participantFilterSkiDayThree: "3e jour de ski",
+  participantFilterWithSkiDayThree: "Avec le 3e jour",
+  participantFilterWithoutSkiDayThree: "Sans le 3e jour",
+  copyFilteredParticipantEmails: "Copier les adresses e-mail",
+  filteredParticipantEmailsCopied: "Adresses e-mail copiées.",
+  filteredParticipantEmailsCopyFailed:
+    "Impossible de copier les adresses e-mail.",
   participantSignInStatus: "Statut de connexion",
   participantNeverSignedIn: "Jamais connecté",
   participantHasSignedIn: "Déjà connecté",

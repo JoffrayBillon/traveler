@@ -62,6 +62,14 @@ it.each([
       type: workbookType,
       size: 2,
     });
+    if (!(uploaded instanceof File)) throw new Error("Missing uploaded file");
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(uploaded);
+    });
+    expect(new Uint8Array(bytes)).toEqual(new Uint8Array([0x50, 0x4b]));
   },
 );
 
