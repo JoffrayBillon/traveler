@@ -1,5 +1,10 @@
 # Technical changelog
 
+## 2026-12-16 — Dependencies — Upgrade Vite to 8.3.7
+
+- Update Vite and regenerate the lockfile to remediate GHSA-p4f5-76q4-ffq7 across the workspace, including the optional Vitest peer reached through Better Auth.
+- Test status: `pnpm check` passed. The production dependency audit reported no advisories.
+
 ## 2026-12-16 — Rooming — Complete agency workbook summaries
 
 - Export assigned departure groups with agency labels and summarize transport across all beds, configured rooms by type, and ski participation including the third day.
