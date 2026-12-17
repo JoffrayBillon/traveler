@@ -392,8 +392,8 @@ it("exports numbered rooms into matching agency slots without changing the plan"
   }
   sheet.getCell("F11").value = 8;
   sheet.getCell("M6").value = "12A";
-  sheet.getCell("L6").value = "Note agence";
-  sheet.getCell("L9").value = "Conserver · 3e jour de ski";
+  sheet.getCell("L6").value = "Note agence · 3e jour de ski ";
+  sheet.getCell("L9").value = "Conserver · 3e jour de ski ";
   sheet.addRow([null, "Depart Paris", { formula: 'COUNTIF(H2:H8,"paris")' }]);
   sheet.addRow([
     null,
@@ -471,6 +471,40 @@ it("exports numbered rooms into matching agency slots without changing the plan"
       Uint8Array.from(result.workbook).buffer,
     ),
   ).toMatchObject({ ok: true });
+
+  const lastNames = sheet.getColumn("B").values;
+  sheet.getColumn("B").values = sheet.getColumn("C").values;
+  sheet.getColumn("C").values = lastNames;
+  await database
+    .update(schema.transportGroups)
+    .set({ sourceCity: "Évry  Nord" })
+    .where(eq(schema.transportGroups.id, "group-paris"));
+  await database
+    .update(schema.travelerDetails)
+    .set({ transportChoice: null, departureCity: "Evry Nord" })
+    .where(eq(schema.travelerDetails.userId, "ben"));
+  const reordered = await prepareAgencyRoomingTemplate(
+    database,
+    trip.id,
+    Uint8Array.from(new Uint8Array(await workbook.xlsx.writeBuffer())).buffer,
+  );
+  expect(reordered.ok).toBe(true);
+  if (!reordered.ok) return;
+  const reorderedOutput = new ExcelJS.Workbook();
+  await reorderedOutput.xlsx.load(Uint8Array.from(reordered.workbook).buffer);
+  const reorderedSheet = reorderedOutput.getWorksheet("SKI TRAIN HOTEL");
+  expect(reorderedSheet?.getCell("H6").text).toBe("Évry  Nord");
+  expect(reorderedSheet?.getCell("H9").text).toBe("Évry  Nord");
+  expect(reorderedSheet?.getCell("B14").value).toEqual({
+    formula: 'COUNTIF(H2:H11,"=Évry  Nord")',
+    result: 2,
+  });
+  expect(
+    await parseAgencyRooming(Uint8Array.from(reordered.workbook).buffer),
+  ).toMatchObject({
+    errors: [],
+    rows: [{ outboundSeat: "12A" }, { outboundSeat: null }],
+  });
 
   for (const invalidType of ["INCONNU", null]) {
     sheet.addRow([null, "Ancien occupant", "À retirer", null, invalidType, 99]);

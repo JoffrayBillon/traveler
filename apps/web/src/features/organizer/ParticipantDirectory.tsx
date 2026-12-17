@@ -11,12 +11,12 @@ import type {
 import { useParticipantDirectoryQuery } from "@traveler/api/participants/queries";
 import { useTripTransportQuery } from "@traveler/api/transport/queries";
 import { ParticipantSearchField } from "@traveler/components/ParticipantSearchField";
-import { Button, messageStyles } from "@traveler/components/ui";
+import { messageStyles } from "@traveler/components/ui";
 import { normalizeSearchText } from "@traveler/lib/normalize-search-text";
-import { Copy } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddParticipantDialog } from "./AddParticipantDialog";
+import { CopyFilteredEmails } from "./CopyFilteredEmails";
 import { ParticipantEditorDialog } from "./ParticipantEditorDialog";
 import {
   defaultParticipantFilters,
@@ -50,7 +50,6 @@ export function ParticipantDirectory({
   const [message, setMessage] = useState("");
   const [isCopying, setIsCopying] = useState(false);
   const [copiedUserId, setCopiedUserId] = useState<string | null>(null);
-  const [copyEmailStatus, setCopyEmailStatus] = useState("");
 
   useEffect(() => {
     if (!copiedUserId) return;
@@ -202,18 +201,10 @@ export function ParticipantDirectory({
     }
   }
 
-  async function copyFilteredEmails() {
-    const addresses = [
-      ...new Set(visibleParticipants.map(({ email }) => email)),
-    ];
-    setCopyEmailStatus("");
-    try {
-      await navigator.clipboard.writeText(addresses.join(";"));
-      setCopyEmailStatus(t("filteredParticipantEmailsCopied"));
-    } catch {
-      setCopyEmailStatus(t("filteredParticipantEmailsCopyFailed"));
-    }
-  }
+  const recipients =
+    isFiltered && !participantsQuery.isError
+      ? [...new Set(visibleParticipants.map(({ email }) => email))].join(";")
+      : "";
 
   return (
     <section
@@ -238,38 +229,16 @@ export function ParticipantDirectory({
           />
         )}
       </div>
-      <ParticipantSearchField
-        value={search}
-        onChange={(value) => {
-          setCopyEmailStatus("");
-          setSearch(value);
-        }}
-      />
+      <ParticipantSearchField value={search} onChange={setSearch} />
       <ParticipantFilters
         filters={filters}
         groups={transportGroups}
         isManager={isManager}
-        onChange={(value) => {
-          setCopyEmailStatus("");
-          setFilters(value);
-        }}
+        onChange={setFilters}
       />
-      {isFiltered &&
-        visibleParticipants.length > 0 &&
-        !participantsQuery.isError && (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              appearance="quiet"
-              onPress={() => void copyFilteredEmails()}
-            >
-              <Copy aria-hidden="true" size={16} />
-              {t("copyFilteredParticipantEmails")}
-            </Button>
-            <span className="text-sm text-content-muted" role="status">
-              {copyEmailStatus}
-            </span>
-          </div>
-        )}
+      {recipients && (
+        <CopyFilteredEmails key={recipients} recipients={recipients} />
+      )}
       <ParticipantList
         participants={visibleParticipants}
         isLoading={participantsQuery.isPending}

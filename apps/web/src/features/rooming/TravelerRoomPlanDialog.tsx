@@ -13,6 +13,13 @@ import {
 } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { roomErrorLabel } from "./rooming-errors";
+import { TravelerRoomRequestConfirmation } from "./TravelerRoomRequestConfirmation";
+
+type RoomSelection = {
+  room: RoomSummary;
+  sourceRoomId: string | null;
+  exchangeWith: RoomSummary["occupants"][number] | undefined;
+};
 
 export function TravelerRoomPlanDialog({
   tripId,
@@ -34,24 +41,33 @@ export function TravelerRoomPlanDialog({
   const { t } = useTranslation();
   const mutations = useRoomingMutations(tripId);
   const [errorLabel, setErrorLabel] = useState<TranslationKey | null>(null);
+  const [selection, setSelection] = useState<RoomSelection | null>(null);
 
-  async function requestRoom(
+  function chooseRoom(
     room: RoomSummary,
     exchangeWith?: RoomSummary["occupants"][number],
   ) {
+    setErrorLabel(null);
+    setSelection({ room, sourceRoomId: ownRoom?.id ?? null, exchangeWith });
+  }
+
+  async function requestRoom() {
+    if (!selection || mutations.createRequest.isPending) return;
+    const { room, sourceRoomId, exchangeWith } = selection;
     const moves = [
-      { userId, expectedRoomId: ownRoom?.id ?? null, targetRoomId: room.id },
+      { userId, expectedRoomId: sourceRoomId, targetRoomId: room.id },
     ];
-    if (exchangeWith && ownRoom) {
+    if (exchangeWith && sourceRoomId) {
       moves.push({
         userId: exchangeWith.userId,
         expectedRoomId: room.id,
-        targetRoomId: ownRoom.id,
+        targetRoomId: sourceRoomId,
       });
     }
     setErrorLabel(null);
     try {
       const { request } = await mutations.createRequest.mutateAsync({ moves });
+      setSelection(null);
       onOpenChange(false);
       onMessage(
         exchangeWith
@@ -77,13 +93,14 @@ export function TravelerRoomPlanDialog({
     <DialogTrigger
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (open) setErrorLabel(null);
+        if (!open) setSelection(null);
         onOpenChange(open);
       }}
     >
       <Button appearance="secondary">{t("viewRoomPlan")}</Button>
       <ModalOverlay
         isDismissable={!mutations.createRequest.isPending}
+        isKeyboardDismissDisabled={mutations.createRequest.isPending}
         className="fixed inset-0 z-50 flex min-h-full items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-sm data-[entering]:animate-[fade-in_140ms_ease-out] data-[exiting]:animate-[fade-out_120ms_ease-in] max-sm:items-end max-sm:p-0"
       >
         <Modal className="w-full max-w-5xl outline-none data-[entering]:animate-[modal-enter_220ms_ease-out] data-[exiting]:animate-[modal-exit_150ms_ease-in]">
@@ -102,11 +119,6 @@ export function TravelerRoomPlanDialog({
               </Button>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7">
-              {errorLabel && (
-                <p className="mb-4 text-sm text-danger" role="alert">
-                  {t(errorLabel)}
-                </p>
-              )}
               <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {rooms
                   .filter((room) => !room.isLocked)
@@ -153,9 +165,7 @@ export function TravelerRoomPlanDialog({
                                     <Button
                                       appearance="quiet"
                                       className="h-auto min-h-10 w-full justify-start px-2 py-1 text-left"
-                                      onPress={() =>
-                                        void requestRoom(room, person)
-                                      }
+                                      onPress={() => chooseRoom(room, person)}
                                       isDisabled={
                                         mutations.createRequest.isPending
                                       }
@@ -190,7 +200,7 @@ export function TravelerRoomPlanDialog({
                               room: room.name,
                             })}
                             isDisabled={mutations.createRequest.isPending}
-                            onPress={() => void requestRoom(room)}
+                            onPress={() => chooseRoom(room)}
                           >
                             <DoorOpen aria-hidden="true" size={16} />
                             {t("takeRoomPlace")}
@@ -206,6 +216,19 @@ export function TravelerRoomPlanDialog({
                 {t("close")}
               </Button>
             </footer>
+            {selection && (
+              <TravelerRoomRequestConfirmation
+                room={selection.room.name}
+                exchangeWith={
+                  selection.exchangeWith &&
+                  `${selection.exchangeWith.firstName} ${selection.exchangeWith.lastName}`
+                }
+                isPending={mutations.createRequest.isPending}
+                errorLabel={errorLabel}
+                onCancel={() => setSelection(null)}
+                onConfirm={() => void requestRoom()}
+              />
+            )}
           </Dialog>
         </Modal>
       </ModalOverlay>

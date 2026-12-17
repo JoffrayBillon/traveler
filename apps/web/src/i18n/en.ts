@@ -391,6 +391,13 @@ export const en = {
   chooseRoomPlaceOrExchange:
     "Choose an available place or select someone to propose a swap. The occupants may need to approve your request.",
   takeRoomPlace: "Take a place",
+  confirmTravelerRoomRequest: "Confirm room change",
+  confirmTravelerRoomPlaceDescription:
+    "You selected a place in room {{room}}. If no approval is needed, you will be assigned immediately.",
+  confirmTravelerRoomExchangeDescription:
+    "You are about to ask {{name}} to swap places with you. Their current room is {{room}}.",
+  confirmTravelerRoomPlace: "Confirm place",
+  confirmTravelerRoomExchange: "Send swap request",
   takePlaceInRoom: "Take a place in room {{room}}",
   roomPlaceConfirmed: "Your place in room {{room}} is confirmed.",
   roomPlaceRequestSent:

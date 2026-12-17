@@ -75,12 +75,16 @@ export async function prepareAgencyRoomingTemplate(
     normalizeSheetHeader("LIEU DEPART TRAIN"),
   );
   const commentsColumn = columns.get(normalizeSheetHeader("Commentaires"));
+  const lastNameColumn = columns.get(normalizeSheetHeader("NOMS"));
+  const firstNameColumn = columns.get(normalizeSheetHeader("Prénoms"));
   if (
     !roomColumn ||
     !numberColumn ||
     !activityColumn ||
     !transportColumn ||
-    !commentsColumn
+    !commentsColumn ||
+    !lastNameColumn ||
+    !firstNameColumn
   )
     return { ok: false, status: 422, error: "agency_rooming_headers_missing" };
 
@@ -127,6 +131,7 @@ export async function prepareAgencyRoomingTemplate(
   const transportSummary = readAgencyTransportSummary(
     sheet,
     inventory.at(-1)?.rows.at(-1) ?? 1,
+    lastNameColumn,
   );
   const activeSlots: AgencyRoomSlot[] = [];
   for (const { slot, room } of matchedRooms) {
@@ -143,6 +148,8 @@ export async function prepareAgencyRoomingTemplate(
     activity: activityColumn,
     transport: transportColumn,
     comments: commentsColumn,
+    lastName: lastNameColumn,
+    firstName: firstNameColumn,
   });
   workbook.calcProperties.fullCalcOnLoad = true;
 

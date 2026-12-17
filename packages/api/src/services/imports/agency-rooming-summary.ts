@@ -15,11 +15,12 @@ type TransportRow = { row: number; label: string };
 export function readAgencyTransportSummary(
   sheet: ExcelJS.Worksheet,
   lastBedRow: number,
+  nameColumn: number,
 ) {
   const entries = new Map<string, TransportRow>();
   sheet.eachRow((row, number) => {
     if (number <= lastBedRow) return;
-    const heading = row.getCell("B").text.trim();
+    const heading = row.getCell(nameColumn).text.trim();
     const city = heading.match(/^d[ée]part\s+(.+)$/iu)?.[1];
     if (city || normalizeTransportLabel(heading) === "sans transport") {
       entries.set(normalizeTransportLabel(city ?? noTransport), {
@@ -59,7 +60,7 @@ function capitalizeCity(city: string) {
 }
 
 export function isThirdSkiDayComment(text: string) {
-  return text.toLocaleLowerCase("fr") === thirdSkiDay;
+  return text.trim().toLocaleLowerCase("fr") === thirdSkiDay;
 }
 
 export function writeAgencyRoomingSummary(
@@ -73,6 +74,8 @@ export function writeAgencyRoomingSummary(
     comments: number;
     room: number;
     roomNumber: number;
+    lastName: number;
+    firstName: number;
   },
 ) {
   const beds = inventory.flatMap((slot) => slot.rows);
@@ -92,10 +95,13 @@ export function writeAgencyRoomingSummary(
     const label = row.getCell(columns.transport).text;
     if (label) {
       const key = normalizeTransportLabel(label);
-      transportCounts.set(key, {
-        label,
-        count: (transportCounts.get(key)?.count ?? 0) + 1,
-      });
+      const count = transportCounts.get(key);
+      if (count) {
+        row.getCell(columns.transport).value = count.label;
+        count.count++;
+      } else {
+        transportCounts.set(key, { label, count: 1 });
+      }
     }
     if (activity === skier) {
       skiCount++;
@@ -112,13 +118,13 @@ export function writeAgencyRoomingSummary(
   for (const [key, { label }] of transportCounts) {
     if (!transports.has(key)) {
       const row = nextTransportRow++;
-      sheet.getRow(row).getCell("B").value =
+      sheet.getRow(row).getCell(columns.lastName).value =
         label === noTransport ? noTransport : `Départ ${label}`;
       transports.set(key, { row, label });
     }
   }
   for (const [key, { row, label }] of transports) {
-    sheet.getRow(row).getCell("C").value = {
+    sheet.getRow(row).getCell(columns.firstName).value = {
       formula: `COUNTIF(${range(columns.transport)},${excelCriterion(label)})`,
       result: transportCounts.get(key)?.count ?? 0,
     };

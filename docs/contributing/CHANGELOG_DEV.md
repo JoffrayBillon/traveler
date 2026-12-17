@@ -1,5 +1,20 @@
 # Technical changelog
 
+## 2026-12-17 — Rooming and directory — Address review findings
+
+- Keep clipboard feedback associated with its recipient list. Match transport totals to the exported labels and detected columns, and remove duplicate third-day markers with surrounding spaces.
+- Test status: Regression tests cover an in-flight copy after a filter change, reordered columns, equivalent transport labels and padded ski markers.
+
+## 2026-12-17 — Traveler room plan — Confirm room changes
+
+- Confirm a free-place claim or a swap proposal in a dialog before submitting it. Keep the plan open on cancellation.
+- Test status: Web tests cover keyboard dismissal, focus restoration, confirmation and the resulting requests.
+
+## 2026-12-16 — Dependencies — Refresh development types and accessibility tests
+
+- Update the Node and React type declarations and axe-core within their current minor versions.
+- Test status: `pnpm check` passed. The full dependency audit reported no advisories.
+
 ## 2026-12-16 — Dependencies — Upgrade Vite to 8.3.7
 
 - Update Vite and regenerate the lockfile to remediate GHSA-p4f5-76q4-ffq7 across the workspace, including the optional Vitest peer reached through Better Auth.

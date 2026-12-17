@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ParticipantDirectory } from "./ParticipantDirectory";
@@ -142,6 +142,21 @@ describe("ParticipantDirectory", () => {
     expect(clipboard).toHaveBeenLastCalledWith(
       "alex@example.com;jules@example.com",
     );
+    expect(screen.getByText("Adresses e-mail copiées.")).toBeVisible();
+    let finishCopy = () => {};
+    const pendingCopy = new Promise<void>((resolve) => {
+      finishCopy = resolve;
+    });
+    clipboard.mockReturnValueOnce(pendingCopy);
+    await user.click(screen.getByRole("button", copyEmails));
+    await user.clear(search);
+    await user.type(search, "jules");
+    await act(async () => finishCopy());
+    expect(
+      screen.queryByText("Adresses e-mail copiées."),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", copyEmails));
+    expect(clipboard).toHaveBeenLastCalledWith("jules@example.com");
     expect(screen.getByText("Adresses e-mail copiées.")).toBeVisible();
     await user.clear(search);
     await user.click(screen.getByRole("button", { name: optionFilter }));

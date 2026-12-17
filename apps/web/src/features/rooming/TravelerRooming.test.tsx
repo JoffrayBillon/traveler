@@ -21,6 +21,12 @@ function room(id: string, isLocked: boolean, firstName: string): RoomSummary {
 
 it("only offers exchanges in unlocked rooms and closes the plan when one's own room locks", async () => {
   const user = userEvent.setup();
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue(
+      Response.json({ request: { status: "pending" } }, { status: 201 }),
+    );
+  vi.stubGlobal("fetch", fetchMock);
   const ownRoom = room("01", false, "Léa");
   const lockedRoom = room("02", true, "Alex");
   const openRoom = room("03", false, "Sam");
@@ -70,9 +76,37 @@ it("only offers exchanges in unlocked rooms and closes the plan when one's own r
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: planName }));
   plan = screen.getByRole("dialog");
-  expect(
-    within(plan).getByRole("button", { name: /Sam Voyageur/ }),
-  ).toBeEnabled();
+  const swap = within(plan).getByRole("button", { name: /Sam Voyageur/ });
+  await user.click(swap);
+  let confirmation = screen.getByRole("alertdialog", {
+    name: "Confirmer le changement de chambre",
+  });
+  expect(confirmation).toHaveAccessibleDescription(/Sam Voyageur.*03/);
+  await waitFor(() =>
+    expect(
+      within(confirmation).getByRole("button", { name: "Annuler" }),
+    ).toHaveFocus(),
+  );
+  expect(fetchMock).not.toHaveBeenCalled();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  await waitFor(() => expect(swap).toHaveFocus());
+  expect(fetchMock).not.toHaveBeenCalled();
+  await user.click(swap);
+  confirmation = screen.getByRole("alertdialog");
+  await user.click(
+    within(confirmation).getByRole("button", {
+      name: "Envoyer la demande d’échange",
+    }),
+  );
+  await waitFor(() => expect(onMessage).toHaveBeenCalled());
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(fetchMock.mock.calls[0]?.[1].body)).toEqual({
+    moves: [
+      { userId: "Léa", expectedRoomId: "01", targetRoomId: "03" },
+      { userId: "Sam", expectedRoomId: "03", targetRoomId: "01" },
+    ],
+  });
 });
 
 it.each([
@@ -121,6 +155,18 @@ it.each([
     });
     takePlace.focus();
     await user.keyboard("{Enter}");
+    const confirmation = screen.getByRole("alertdialog");
+    expect(confirmation).toHaveAccessibleDescription(/03/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.click(
+      within(confirmation).getByRole("button", { name: "Annuler" }),
+    );
+    await waitFor(() => expect(takePlace).toHaveFocus());
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await user.click(
+      screen.getByRole("button", { name: "Confirmer la place" }),
+    );
     await waitFor(() => expect(onMessage).toHaveBeenCalledWith(message));
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0] ?? [];
