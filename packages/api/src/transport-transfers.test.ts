@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { expect, it } from "vitest";
 import { getTripTransportView } from "./datamodel/transport.repository";
+import { createManagersStore } from "./managers";
 import * as schema from "./schema";
 import { saveTransportGroupService } from "./services/transport/transport-service";
 
@@ -18,6 +19,12 @@ it("stores bus and shuttle transfers with optional instructions in journey order
     await database
       .insert(schema.trips)
       .values({ id: tripId, name: "Transfer test" });
+    const actor = await createManagersStore(database).create({
+      tripId,
+      email: "fixture-staff@example.test",
+      firstName: "Fixture",
+      lastName: "Staff",
+    });
     const segment = {
       departureAt: null,
       arrivalAt: null,
@@ -55,7 +62,12 @@ it("stores bus and shuttle transfers with optional instructions in journey order
         },
       ],
     };
-    const result = await saveTransportGroupService(database, tripId, group);
+    const result = await saveTransportGroupService(
+      database,
+      tripId,
+      group,
+      actor.userId,
+    );
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error("The transfer group was rejected.");
     const view = await getTripTransportView(database, tripId, "staff", true);
@@ -83,6 +95,7 @@ it("stores bus and shuttle transfers with optional instructions in journey order
           ({ instructions: _instructions, ...savedSegment }) => savedSegment,
         ),
       },
+      actor.userId,
       saved.id,
     );
     expect(edited.ok).toBe(true);

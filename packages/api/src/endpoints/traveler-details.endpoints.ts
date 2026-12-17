@@ -43,6 +43,7 @@ export function registerTravelerDetailsEndpoints(
       context.req.param("userId"),
       parsed.value,
       parsed.previousSkiDayThree,
+      session.user.id,
     );
     if (!result.ok)
       return context.json(
@@ -51,7 +52,9 @@ export function registerTravelerDetailsEndpoints(
           ? 409
           : result.error === "not_found"
             ? 404
-            : 400,
+            : result.error === "forbidden"
+              ? 403
+              : 400,
       );
     return context.json({ status: "saved" });
   });

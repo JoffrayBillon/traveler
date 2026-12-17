@@ -1,0 +1,35 @@
+name: Dependency audit
+
+on:
+  pull_request:
+  schedule:
+    - cron: "27 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Report dependency advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pinned package manager
+        run: npm install --global pnpm@11.25.0
+      - name: Check audit summaries
+        run: node --test .github/scripts/audit-summary.test.mjs
+      - name: Audit the locked dependency tree
+        run: |
+          report="$RUNNER_TEMP/traveler-pnpm-audit.json"
+          audit_status=0
+          pnpm audit --json > "$report" || audit_status=$?
+          if ! node .github/scripts/audit-summary.mjs "$report" "$audit_status" >> "$GITHUB_STEP_SUMMARY"; then
+            echo "::warning::Dependency audit unavailable. Inspect the registry or pnpm command and rerun the report."
+          fi

@@ -4,6 +4,8 @@ import type { AppDatabase } from "../auth";
 import * as schema from "../schema";
 import { staleRoomRequestsForRooms } from "./room-request.repository";
 
+import { getTripWriteDenial } from "./trip-membership.repository";
+
 type RoomingTransaction = Parameters<
   Parameters<AppDatabase["transaction"]>[0]
 >[0];
@@ -43,8 +45,16 @@ export async function replaceRoomInventory(
   database: AppDatabase,
   tripId: string,
   inventory: { capacity: number; quantity: number }[],
+  actorId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const existingRooms = await transaction
       .select({
         id: schema.rooms.id,

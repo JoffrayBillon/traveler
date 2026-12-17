@@ -46,7 +46,7 @@ it("requeues a late blob if the original upload intent was already cleaned up", 
     expect(del).toHaveBeenCalledTimes(2);
     expect(
       await database.select().from(schema.pendingTicketBlobDeletions),
-    ).toEqual([{ blobPath, availableAt: 0 }]);
+    ).toEqual([{ blobPath, availableAt: 0, queuedAt: expect.any(Number) }]);
     expect(await purgeExpiredTrips(database, storage)).toMatchObject({
       deleted: 1,
       failed: 0,

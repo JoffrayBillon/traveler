@@ -147,11 +147,11 @@ export function validateEnvironment(
   try {
     const parsed = parseWithT3Env(server, source, profile);
 
-    if (profile === "database") return parsed as DatabaseEnvironment;
     const crossFieldIssues = getCrossFieldIssues(profile, source);
     if (crossFieldIssues.length) {
       throw new EnvironmentValidationError(profile, crossFieldIssues);
     }
+    if (profile === "database") return parsed as DatabaseEnvironment;
     return profile === "api"
       ? (parsed as ApiEnvironment)
       : (parsed as unknown as AuthEnvironment);
@@ -204,21 +204,45 @@ function getCrossFieldIssues(
   profile: EnvironmentProfile,
   source: NodeJS.ProcessEnv,
 ): EnvironmentIssue[] {
+  const issues: EnvironmentIssue[] = [];
+  const examples = {
+    TURSO_DATABASE_URL: "libsql://your-development-database.turso.io",
+    TURSO_AUTH_TOKEN: "replace-with-a-development-database-token",
+    BETTER_AUTH_SECRET:
+      "replace-with-a-random-secret-of-at-least-32-characters",
+    BREVO_API_KEY: "your-brevo-api-key",
+    BLOB_READ_WRITE_TOKEN: "your-private-vercel-blob-token",
+    CRON_SECRET: "replace-with-a-random-secret-of-at-least-32-characters",
+  };
+  for (const [variable, example] of Object.entries(examples)) {
+    if (
+      Object.hasOwn(profiles[profile], variable) &&
+      source[variable]?.trim().toLowerCase() === example
+    )
+      issues.push({ variable, message: "replace the example value" });
+  }
+  if (
+    profile === "api" &&
+    source.VERCEL_ENV === "production" &&
+    !source.CRON_SECRET?.trim()
+  )
+    issues.push({
+      variable: "CRON_SECRET",
+      message: "required for the production API",
+    });
   if (
     profile !== "database" &&
     !source.BETTER_AUTH_URL?.trim() &&
     !source.VERCEL_URL?.trim() &&
     !source.VERCEL_BRANCH_URL?.trim()
   ) {
-    return [
-      {
-        variable: "BETTER_AUTH_URL",
-        message:
-          "set BETTER_AUTH_URL or a Vercel deployment URL (VERCEL_URL / VERCEL_BRANCH_URL)",
-      },
-    ];
+    issues.push({
+      variable: "BETTER_AUTH_URL",
+      message:
+        "set BETTER_AUTH_URL or a Vercel deployment URL (VERCEL_URL / VERCEL_BRANCH_URL)",
+    });
   }
-  return [];
+  return issues;
 }
 
 export function formatEnvironmentReport(

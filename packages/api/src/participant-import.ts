@@ -1,5 +1,6 @@
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 import { normalizeEmail } from "./email";
+import { loadBoundedWorkbook } from "./source-import/shared";
 
 export const participantImportHeaders = [
   "Nom",
@@ -49,34 +50,21 @@ export type ParticipantImportError = {
 };
 
 export async function parseParticipantWorkbook(data: ArrayBuffer) {
-  if (!isBoundedZip(data)) {
+  const parsed = await loadBoundedWorkbook(data);
+  if (!parsed.ok) {
     return {
       participants: [] as ImportedParticipant[],
-      errors: [
-        {
-          row: 1,
-          field: "fichier",
-          message:
-            "Le classeur Excel est invalide ou dépasse la taille décompressée autorisée.",
-        },
-      ],
+      errors: parsed.errors.map((error) => ({
+        ...error,
+        field: "fichier",
+        message:
+          error.message === "Le classeur Excel est illisible."
+            ? "Le fichier Excel est illisible."
+            : error.message,
+      })),
     };
   }
-  const workbook = new ExcelJS.Workbook();
-  try {
-    await workbook.xlsx.load(data);
-  } catch {
-    return {
-      participants: [] as ImportedParticipant[],
-      errors: [
-        {
-          row: 1,
-          field: "fichier",
-          message: "Le fichier Excel est illisible.",
-        },
-      ],
-    };
-  }
+  const workbook = parsed.value;
   const sheet = workbook.worksheets[0];
   if (!sheet) {
     return {
@@ -285,51 +273,6 @@ export async function parseParticipantWorkbook(data: ArrayBuffer) {
   return errors.length
     ? { participants: [] as ImportedParticipant[], errors }
     : { participants, errors };
-}
-
-function isBoundedZip(data: ArrayBuffer) {
-  const bytes = new DataView(data);
-  if (bytes.byteLength < 22) return false;
-  const searchStart = Math.max(0, bytes.byteLength - 65_557);
-  let endOffset = -1;
-  for (let offset = bytes.byteLength - 22; offset >= searchStart; offset -= 1) {
-    if (bytes.getUint32(offset, true) === 0x06054b50) {
-      endOffset = offset;
-      break;
-    }
-  }
-  if (endOffset < 0) return false;
-  const entryCount = bytes.getUint16(endOffset + 10, true);
-  const directorySize = bytes.getUint32(endOffset + 12, true);
-  const directoryOffset = bytes.getUint32(endOffset + 16, true);
-  if (
-    entryCount === 0 ||
-    entryCount > 200 ||
-    directoryOffset + directorySize > endOffset
-  ) {
-    return false;
-  }
-  let offset = directoryOffset;
-  let totalUncompressed = 0;
-  for (let index = 0; index < entryCount; index += 1) {
-    if (
-      offset + 46 > bytes.byteLength ||
-      bytes.getUint32(offset, true) !== 0x02014b50
-    ) {
-      return false;
-    }
-    const compressedSize = bytes.getUint32(offset + 20, true);
-    const uncompressedSize = bytes.getUint32(offset + 24, true);
-    const nameLength = bytes.getUint16(offset + 28, true);
-    const extraLength = bytes.getUint16(offset + 30, true);
-    const commentLength = bytes.getUint16(offset + 32, true);
-    if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff)
-      return false;
-    totalUncompressed += uncompressedSize;
-    if (totalUncompressed > 20 * 1024 * 1024) return false;
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-  return offset <= directoryOffset + directorySize;
 }
 
 function cellText(cell: ExcelJS.Cell) {

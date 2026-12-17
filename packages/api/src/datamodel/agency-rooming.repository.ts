@@ -31,6 +31,9 @@ export function listAgencyRoomingMembers(
       activityProfile: schema.travelerDetails.activityProfile,
       skiDayThree: schema.travelerDetails.skiDayThree,
       departureCity: schema.travelerDetails.departureCity,
+      transportChoice: schema.travelerDetails.transportChoice,
+      transportMode: schema.travelerDetails.transportMode,
+      transportGroupCity: schema.transportGroups.sourceCity,
       dietaryRequirements: schema.travelerProfiles.dietaryRequirements,
       allergens: schema.travelerProfiles.allergens,
     })
@@ -54,6 +57,29 @@ export function listAgencyRoomingMembers(
       and(
         eq(schema.roomAssignments.tripId, schema.tripMemberships.tripId),
         eq(schema.roomAssignments.userId, schema.tripMemberships.userId),
+      ),
+    )
+    .leftJoin(
+      schema.transportGroupAssignments,
+      and(
+        eq(
+          schema.transportGroupAssignments.tripId,
+          schema.tripMemberships.tripId,
+        ),
+        eq(
+          schema.transportGroupAssignments.userId,
+          schema.tripMemberships.userId,
+        ),
+      ),
+    )
+    .leftJoin(
+      schema.transportGroups,
+      and(
+        eq(
+          schema.transportGroups.tripId,
+          schema.transportGroupAssignments.tripId,
+        ),
+        eq(schema.transportGroups.id, schema.transportGroupAssignments.groupId),
       ),
     )
     .where(eq(schema.tripMemberships.tripId, tripId));

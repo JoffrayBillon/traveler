@@ -20,6 +20,7 @@ export const defaultParticipantFilters = {
   payment: "all",
   role: "all",
   activity: "all",
+  skiDayThree: "all",
   transport: "all",
   gender: "all",
   signIn: "all",
@@ -60,6 +61,14 @@ export function ParticipantFilters({
         ["ski", t("ski")],
         ["spa", t("spa")],
         ["unset", t("toBeConfirmed")],
+      ],
+    },
+    {
+      key: "skiDayThree",
+      label: t("participantFilterSkiDayThree"),
+      options: [
+        ["included", t("participantFilterWithSkiDayThree")],
+        ["excluded", t("participantFilterWithoutSkiDayThree")],
       ],
     },
     {

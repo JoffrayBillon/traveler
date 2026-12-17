@@ -36,8 +36,17 @@ export function registerTransportManagementEndpoints(
       services.database,
       tripId,
       payload,
+      session.user.id,
     );
-    if (!result.ok) return context.json({ error: result.error }, 400);
+    if (!result.ok)
+      return context.json(
+        { error: result.error },
+        result.error === "not_found"
+          ? 404
+          : result.error === "forbidden"
+            ? 403
+            : 400,
+      );
     return context.json(result, 201);
   });
 
@@ -65,12 +74,17 @@ export function registerTransportManagementEndpoints(
       services.database,
       tripId,
       payload,
+      session.user.id,
       context.req.param("groupId"),
     );
     if (!result.ok)
       return context.json(
         { error: result.error },
-        result.error === "not_found" ? 404 : 400,
+        result.error === "not_found"
+          ? 404
+          : result.error === "forbidden"
+            ? 403
+            : 400,
       );
     return context.json(result);
   });
@@ -95,11 +109,16 @@ export function registerTransportManagementEndpoints(
         services.database,
         tripId,
         context.req.param("groupId"),
+        session.user.id,
       );
       if ("error" in result)
         return context.json(
           { error: result.error },
-          result.error === "not_found" ? 404 : 409,
+          result.error === "not_found"
+            ? 404
+            : result.error === "forbidden"
+              ? 403
+              : 409,
         );
       return context.json(result);
     },
@@ -137,10 +156,13 @@ export function registerTransportManagementEndpoints(
       if ("error" in result)
         return context.json(
           { error: result.error },
-          result.error === "traveler_not_found" ||
-            result.error === "transport_group_not_found"
-            ? 404
-            : 400,
+          result.error === "forbidden"
+            ? 403
+            : result.error === "not_found" ||
+                result.error === "traveler_not_found" ||
+                result.error === "transport_group_not_found"
+              ? 404
+              : 400,
         );
       return context.json(result);
     },

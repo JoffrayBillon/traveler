@@ -42,3 +42,19 @@ export async function getTripMembershipRole(
     .limit(1);
   return membership ?? null;
 }
+
+export async function getTripWriteDenial(
+  database: Pick<AppDatabase, "select">,
+  tripId: string,
+  actorId: string,
+  capability: "manager" | "staff",
+) {
+  const actor = await getTripMembershipRole(database, tripId, actorId);
+  if (!actor) return "not_found";
+  if (
+    actor.role === "traveler" ||
+    (capability === "manager" && actor.role !== "manager")
+  )
+    return "forbidden";
+  return null;
+}

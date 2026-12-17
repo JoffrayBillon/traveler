@@ -52,6 +52,13 @@ export async function parseAgencyRooming(data: ArrayBuffer) {
     const lastName = cellText(row.getCell(lastNameColumn));
     const outboundSeat = cellText(row.getCell(outboundSeatColumn)) || null;
     const returnSeat = cellText(row.getCell(returnSeatColumn)) || null;
+    if (
+      !outboundSeat &&
+      !returnSeat &&
+      /^(?:d[ée]part\s+.+|sans transport)$/iu.test(lastName) &&
+      /^COUNTIF\(/iu.test(row.getCell(firstNameColumn).formula ?? "")
+    )
+      return;
     if (!firstName && !lastName && !outboundSeat && !returnSeat) return;
     if (!firstName || !lastName) {
       addError(

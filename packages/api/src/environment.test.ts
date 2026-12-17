@@ -7,6 +7,68 @@ import {
 } from "./environment";
 
 describe("environment validation", () => {
+  const valid = {
+    TURSO_DATABASE_URL: "libsql://fixture.turso.io",
+    TURSO_AUTH_TOKEN: "fixture-db-token",
+    BETTER_AUTH_URL: "https://traveler.example.test",
+    BETTER_AUTH_SECRET: "fixture-long-auth-secret-longer-than-thirty-two",
+    BREVO_API_KEY: "fixture-email-key",
+    BREVO_SENDER_EMAIL: "sender@example.test",
+  };
+  it("requires a real cron secret only for the production API", () => {
+    expect(() =>
+      validateEnvironment("api", { ...valid, VERCEL_ENV: "production" }),
+    ).toThrow(EnvironmentValidationError);
+    expect(() =>
+      validateEnvironment("api", {
+        ...valid,
+        VERCEL_ENV: "production",
+        CRON_SECRET: "replace-with-a-random-secret-of-at-least-32-characters",
+      }),
+    ).toThrow(EnvironmentValidationError);
+    expect(
+      validateEnvironment("api", {
+        ...valid,
+        VERCEL_ENV: "production",
+        CRON_SECRET: "c".repeat(32),
+      }).CRON_SECRET,
+    ).toBe("c".repeat(32));
+    expect(
+      validateEnvironment("api", {
+        ...valid,
+        VERCEL_ENV: "preview",
+        NODE_ENV: "production",
+      }),
+    ).toBeDefined();
+    expect(
+      validateEnvironment("api", { ...valid, VERCEL_ENV: "development" }),
+    ).toBeDefined();
+    expect(
+      validateEnvironment("auth-injected", {
+        ...valid,
+        VERCEL_ENV: "production",
+      }),
+    ).toBeDefined();
+  });
+  it("rejects known configuration examples without including their values", () => {
+    try {
+      validateEnvironment("database", {
+        TURSO_DATABASE_URL: "libsql://your-development-database.turso.io",
+        TURSO_AUTH_TOKEN: "replace-with-a-development-database-token",
+      });
+      throw new Error("Example credentials accepted");
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvironmentValidationError);
+      expect((error as EnvironmentValidationError).issues).toEqual([
+        {
+          variable: "TURSO_DATABASE_URL",
+          message: "replace the example value",
+        },
+        { variable: "TURSO_AUTH_TOKEN", message: "replace the example value" },
+      ]);
+    }
+  });
+
   it("reports all missing API settings together without showing values", () => {
     let validationError: EnvironmentValidationError | undefined;
     try {

@@ -49,13 +49,35 @@ export function useCommitParticipantImportMutation(tripId: string) {
   });
 }
 
+export class AgencySpreadsheetTransferError extends Error {
+  constructor(readonly phase: "read" | "network") {
+    super(phase);
+  }
+}
+
 export function useAgencySpreadsheetMutation(tripId: string) {
   return useMutation({
-    mutationFn: (form: FormData) =>
-      apiResponse(
-        `/api/trips/${encodeURIComponent(tripId)}/rooms/agency-export`,
-        { method: "POST", body: form },
-      ),
+    mutationFn: async (file: File) => {
+      let bytes: ArrayBuffer;
+      try {
+        bytes = await file.arrayBuffer();
+      } catch {
+        throw new AgencySpreadsheetTransferError("read");
+      }
+
+      const form = new FormData();
+      form.set("file", new Blob([bytes], { type: file.type }), file.name);
+      try {
+        return await apiResponse(
+          `/api/trips/${encodeURIComponent(tripId)}/rooms/agency-export`,
+          { method: "POST", body: form },
+        );
+      } catch (error) {
+        if (error instanceof TypeError)
+          throw new AgencySpreadsheetTransferError("network");
+        throw error;
+      }
+    },
     retry: false,
   });
 }

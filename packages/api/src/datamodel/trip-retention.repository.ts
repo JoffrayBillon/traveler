@@ -8,6 +8,8 @@ import {
   revokeMagicLinksForAddresses,
 } from "./magic-link.repository";
 
+import { eraseParticipantAssistance } from "./participant-assistance.repository";
+
 type Transaction = Parameters<Parameters<AppDatabase["transaction"]>[0]>[0];
 
 // Delete children before their parents, including on connections with foreign
@@ -119,6 +121,7 @@ export function eraseExpiredTrips(
         .values(blobPaths)
         .onConflictDoNothing();
     }
+    await eraseParticipantAssistance(transaction, { tripIds });
     for (const table of tripDataTables) {
       await transaction.delete(table).where(inArray(table.tripId, tripIds));
     }
@@ -153,6 +156,7 @@ async function eraseUnneededAccounts(
 
   const ids = accounts.map(({ id }) => id);
   const emails = accounts.map(({ email }) => normalizeEmail(email));
+  await eraseParticipantAssistance(transaction, { userIds: ids });
   await revokeMagicLinksForAddresses(transaction, emails);
   await transaction.delete(schema.signInRateLimits).where(
     or(

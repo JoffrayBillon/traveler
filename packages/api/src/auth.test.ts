@@ -495,7 +495,13 @@ it("requires a manager and the exact email to erase trip data and revoke the las
   await flushBackgroundTasks(services.backgroundTasks);
   expect(
     await database.select().from(schema.pendingTicketBlobDeletions),
-  ).toEqual([{ blobPath: "local/alex-ticket", availableAt: 0 }]);
+  ).toEqual([
+    {
+      blobPath: "local/alex-ticket",
+      availableAt: 0,
+      queuedAt: expect.any(Number),
+    },
+  ]);
   expect(deleteBlob).toHaveBeenNthCalledWith(1, "local/alex-ticket");
   const denied = await app.request("/api/cron/purge-expired-trips");
   expect(denied.status).toBe(401);
@@ -900,10 +906,77 @@ describe("invite-only magic-link authentication", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      link: expect.stringContaining("/api/auth/magic-link/verify"),
-    });
+    const { link } = (await response.json()) as { link: string };
+    expect(link).toContain("/api/auth/magic-link/verify");
     expect(sendEmail).toHaveBeenCalledOnce();
+    const audit = () =>
+      services.database.select().from(schema.participantAssistance);
+    expect(await audit()).toMatchObject([
+      {
+        kind: "copied_link",
+        actorUserId: manager.userId,
+        targetUserId: participantId,
+        tripId: trip.id,
+        redeemedAt: null,
+        sessionId: null,
+      },
+    ]);
+    const verify = new URL(link);
+    const handover = await app.request(link, {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: verify.origin },
+      body: verify.searchParams,
+    });
+    expect(handover.headers.get("set-cookie")).toBeTruthy();
+    expect(await audit()).toMatchObject([
+      {
+        redeemedAt: expect.any(Date),
+        sessionId: expect.any(String),
+        verificationId: null,
+        openedByIssuer: true,
+      },
+    ]);
+    const copiedSession =
+      handover.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: copiedSession } }))
+        .status,
+    ).toBe(200);
+    const other = await createTripsStore(services.database).create(
+      "Second trip",
+    );
+    await services.database.insert(schema.tripMemberships).values({
+      id: "second-trip-member",
+      tripId: other.id,
+      userId: participantId,
+      role: "traveler",
+      firstName: "Fixture",
+      lastName: "Member",
+    });
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: copiedSession } }))
+        .status,
+    ).toBe(401);
+    expect(
+      (await app.request("/api/me", { headers: { Cookie: cookie } })).status,
+    ).toBe(200);
+    expect(
+      (
+        await app.request(
+          `/api/trips/${trip.id}/participants/${participantId}/login-link`,
+          { method: "POST", headers: { Cookie: cookie } },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      await updateParticipantEmail(
+        services.database,
+        trip.id,
+        participantId,
+        "shared@example.test",
+        manager.userId,
+      ),
+    ).toEqual({ status: "forbidden" });
   });
 
   it("stores staff trip details and exposes them only inside that trip", async () => {
@@ -1188,6 +1261,22 @@ describe("invite-only magic-link authentication", () => {
       },
     );
     expect(deniedUploadResponse.status).toBe(403);
+    const spoofedUpload = new FormData();
+    spoofedUpload.set("kind", "outbound");
+    spoofedUpload.set(
+      "file",
+      new File(["ordinary text"], "ticket.pdf", { type: "application/pdf" }),
+    );
+    const spoofed = await app.request(
+      `/api/trips/${trip.id}/travelers/${travelerId}/tickets`,
+      {
+        method: "POST",
+        headers: { Cookie: managerCookie ?? "" },
+        body: spoofedUpload,
+      },
+    );
+    expect(spoofed.status).toBe(415);
+    expect(await spoofed.json()).toEqual({ error: "file_type_not_allowed" });
     const forbiddenEdit = await app.request(
       `/api/trips/${trip.id}/travelers/${travelerId}/details`,
       {
@@ -1652,7 +1741,7 @@ describe("invite-only magic-link authentication", () => {
       form.set("kind", "outbound");
       form.set(
         "file",
-        new File(["ticket"], "ticket.pdf", { type: "application/pdf" }),
+        new File(["%PDF-1.7"], "ticket.pdf", { type: "application/pdf" }),
       );
       const upload = await app.request(
         `/api/trips/${trip.id}/travelers/${manager.userId}/tickets`,
@@ -1721,8 +1810,17 @@ describe("invite-only magic-link authentication", () => {
         trip.id,
         account.userId,
         "new@example.com",
+        account.userId,
       ),
     ).toMatchObject({ status: "updated" });
+    expect(
+      await services.database
+        .select({
+          kind: schema.participantAssistance.kind,
+          actor: schema.participantAssistance.actorUserId,
+        })
+        .from(schema.participantAssistance),
+    ).toEqual([{ kind: "email_change", actor: account.userId }]);
     expect(
       await services.database
         .select({ id: schema.verifications.id })

@@ -19,6 +19,7 @@ import {
   previewRoomAssignments,
 } from "./services/rooming/room-plan-service";
 import { completeTravelerProfile } from "./services/traveler-details";
+import { parseAgencyRooming } from "./source-import/agency-rooming";
 import { importValidatedRoster } from "./source-imports/validated-roster-import";
 import { createTripsStore } from "./trips";
 
@@ -128,6 +129,10 @@ afterEach(async () => {
 
 it("uses prefilled genders for new placements and leaves missing genders unassigned", async () => {
   const { database, trip } = await createFixture();
+  await database
+    .update(schema.tripMemberships)
+    .set({ role: "companion" })
+    .where(eq(schema.tripMemberships.userId, "cara"));
   await database.update(schema.tripMemberships).set({ genderConfirmed: false });
   await database
     .update(schema.tripMemberships)
@@ -327,9 +332,33 @@ it("exports numbered rooms into matching agency slots without changing the plan"
     .set({ name: "2", capacity: 3 })
     .where(eq(schema.rooms.id, "room-two"));
   await database.insert(schema.travelerDetails).values([
-    { tripId: trip.id, userId: "cara", activityProfile: "ski" },
-    { tripId: trip.id, userId: "ben", activityProfile: "spa" },
+    {
+      tripId: trip.id,
+      userId: "cara",
+      activityProfile: "ski",
+      skiDayThree: true,
+      transportChoice: "group",
+    },
+    {
+      tripId: trip.id,
+      userId: "ben",
+      activityProfile: "spa",
+      transportChoice: "none",
+      departureCity: "Lyon",
+    },
   ]);
+  await database.insert(schema.transportGroups).values({
+    id: "group-paris",
+    tripId: trip.id,
+    name: "Départ Île-de-France",
+    sourceCity: "PARIS Gare de Lyon",
+    normalizedCity: "paris gare de lyon",
+  });
+  await database.insert(schema.transportGroupAssignments).values({
+    tripId: trip.id,
+    userId: "cara",
+    groupId: "group-paris",
+  });
   await database
     .update(schema.tripMemberships)
     .set({ isVip: true })
@@ -350,6 +379,7 @@ it("exports numbered rooms into matching agency slots without changing the plan"
     "Téléphone",
     "Commentaires",
     "Placement train Aller",
+    "Placement train Retour",
   ]);
   for (const [type, capacity, number] of [
     ["QUAD", 4, 1],
@@ -362,8 +392,14 @@ it("exports numbered rooms into matching agency slots without changing the plan"
   }
   sheet.getCell("F11").value = 8;
   sheet.getCell("M6").value = "12A";
-  sheet.getCell("L6").value = "Note agence";
-  sheet.addRow([null, "Informations agence", "Ski 2027"]);
+  sheet.getCell("L6").value = "Note agence · 3e jour de ski ";
+  sheet.getCell("L9").value = "Conserver · 3e jour de ski ";
+  sheet.addRow([null, "Depart Paris", { formula: 'COUNTIF(H2:H8,"paris")' }]);
+  sheet.addRow([
+    null,
+    "Sans transport",
+    { formula: 'COUNTIF(H2:H8,"Sans Transport")' },
+  ]);
   type WorksheetWithValidations = ExcelJS.WorksheetModel & {
     dataValidations: Record<string, ExcelJS.DataValidation>;
   };
@@ -399,11 +435,76 @@ it("exports numbered rooms into matching agency slots without changing the plan"
   expect(exported?.getCell("D9").text).toBe("adulte");
   expect(exported?.getCell("G6").text).toBe("skieur (forfait)");
   expect(exported?.getCell("G9").text).toBe("non skieur (pas de forfait)");
+  expect(exported?.getCell("H6").text).toBe("Paris");
+  expect(exported?.getCell("H9").text).toBe("Sans transport");
   expect(exported?.getCell("F6").value).toBe(8);
   expect(exported?.getCell("F11").value).toBe(9);
   expect(exported?.getCell("M6").text).toBe("12A");
-  expect(exported?.getCell("L6").text).toBe("Note agence");
-  expect(exported?.getCell("B12").text).toBe("Informations agence");
+  expect(exported?.getCell("L6").text).toBe("Note agence · 3e jour de ski");
+  expect(exported?.getCell("L9").text).toBe("Conserver");
+  expect(exported?.getCell("B12").text).toBe("Depart Paris");
+  expect(exported?.getCell("C12").value).toEqual({
+    formula: 'COUNTIF(H2:H11,"=Paris")',
+    result: 1,
+  });
+  expect(exported?.getCell("C13").value).toEqual({
+    formula: 'COUNTIF(H2:H11,"=Sans transport")',
+    result: 1,
+  });
+  expect(exported?.getCell("E13").value).toBe("QUAD");
+  expect(exported?.getCell("F13").value).toBe(0);
+  expect(exported?.getCell("E14").value).toBe("TRIPLE");
+  expect(exported?.getCell("F14").value).toBe(2);
+  expect(exported?.getCell("P12").result).toBe(1);
+  expect(exported?.getCell("P13").result).toBe(1);
+  expect(exported?.getCell("P14").result).toBe(1);
+  expect(
+    await parseAgencyRooming(Uint8Array.from(result.workbook).buffer),
+  ).toMatchObject({
+    errors: [],
+    rows: [{ outboundSeat: "12A" }, { outboundSeat: null }],
+  });
+  expect(
+    await prepareAgencyRoomingTemplate(
+      database,
+      trip.id,
+      Uint8Array.from(result.workbook).buffer,
+    ),
+  ).toMatchObject({ ok: true });
+
+  const lastNames = sheet.getColumn("B").values;
+  sheet.getColumn("B").values = sheet.getColumn("C").values;
+  sheet.getColumn("C").values = lastNames;
+  await database
+    .update(schema.transportGroups)
+    .set({ sourceCity: "Évry  Nord" })
+    .where(eq(schema.transportGroups.id, "group-paris"));
+  await database
+    .update(schema.travelerDetails)
+    .set({ transportChoice: null, departureCity: "Evry Nord" })
+    .where(eq(schema.travelerDetails.userId, "ben"));
+  const reordered = await prepareAgencyRoomingTemplate(
+    database,
+    trip.id,
+    Uint8Array.from(new Uint8Array(await workbook.xlsx.writeBuffer())).buffer,
+  );
+  expect(reordered.ok).toBe(true);
+  if (!reordered.ok) return;
+  const reorderedOutput = new ExcelJS.Workbook();
+  await reorderedOutput.xlsx.load(Uint8Array.from(reordered.workbook).buffer);
+  const reorderedSheet = reorderedOutput.getWorksheet("SKI TRAIN HOTEL");
+  expect(reorderedSheet?.getCell("H6").text).toBe("Évry  Nord");
+  expect(reorderedSheet?.getCell("H9").text).toBe("Évry  Nord");
+  expect(reorderedSheet?.getCell("B14").value).toEqual({
+    formula: 'COUNTIF(H2:H11,"=Évry  Nord")',
+    result: 2,
+  });
+  expect(
+    await parseAgencyRooming(Uint8Array.from(reordered.workbook).buffer),
+  ).toMatchObject({
+    errors: [],
+    rows: [{ outboundSeat: "12A" }, { outboundSeat: null }],
+  });
 
   for (const invalidType of ["INCONNU", null]) {
     sheet.addRow([null, "Ancien occupant", "À retirer", null, invalidType, 99]);
@@ -780,6 +881,10 @@ describe("organizer room exchange", () => {
       ).map(({ id, compositionVersion }) => [id, compositionVersion]),
     );
 
+    await database
+      .update(schema.tripMemberships)
+      .set({ role: "companion" })
+      .where(eq(schema.tripMemberships.userId, "ben"));
     const result = await staffMoveTraveler(
       database,
       trip.id,
@@ -887,6 +992,10 @@ describe("organizer room exchange", () => {
       .from(schema.rooms)
       .orderBy(schema.rooms.id);
 
+    await database
+      .update(schema.tripMemberships)
+      .set({ role: "companion" })
+      .where(eq(schema.tripMemberships.userId, "ben"));
     const result = await staffMoveTraveler(
       database,
       trip.id,

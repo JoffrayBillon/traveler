@@ -8,6 +8,7 @@ This is the canonical engineering guide. The [product specification](PRODUCT_SPE
 - [Accessibility](contributing/04-accessibility-rgaa.md)
 - [Security and operations](contributing/05-security-operations.md)
 - [Participant and rooming import sources](contributing/06-import-sources.md)
+- [Fiche des prestataires et exports](PRIVACY_PROCESSORS.md)
 - [Technical changelog](contributing/CHANGELOG_DEV.md)
 
 Keep code, identifiers, comments, filenames, and commit messages in English. Use English `lowerCamelCase` keys for translations and add or update both French and English values in `apps/web/src/i18n/resources.ts` whenever product text changes. Use small, coherent changes; update the relevant guide when behavior or tooling changes. Record material design decisions in [architecture decisions](ARCHITECTURE.md).

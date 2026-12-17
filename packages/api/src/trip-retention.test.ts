@@ -102,7 +102,13 @@ it.each([true, false])(
         { id: "invalid", name: "Invalid date", endsOn: "2027-02-31" },
       ]);
       expect(
-        await renameTrip(database, "expired", "Expired trip", null),
+        await renameTrip(
+          database,
+          "expired",
+          "Expired trip",
+          null,
+          "fixture-actor",
+        ),
       ).toEqual({
         ok: false,
         error: "invalid_trip_end_date",
@@ -214,6 +220,24 @@ it.each([true, false])(
         .mockResolvedValue(undefined);
       const storage = { put: vi.fn(), get: vi.fn(), del: deleteBlob };
 
+      await database.insert(schema.participantAssistance).values([
+        {
+          id: "expired-assistance",
+          tripId: "expired",
+          actorUserId: "former",
+          targetUserId: "shared",
+          kind: "email_change",
+          createdAt: now,
+        },
+        {
+          id: "current-assistance",
+          tripId: "current",
+          actorUserId: "shared",
+          targetUserId: "shared",
+          kind: "email_change",
+          createdAt: now,
+        },
+      ]);
       expect(await purgeExpiredTrips(database, storage, now)).toEqual({
         purgedTrips: 1,
         deleted: 0,
@@ -226,6 +250,11 @@ it.each([true, false])(
         expect.arrayContaining(["current", "undated", "invalid"]),
       );
       expect(remainingTrips).not.toContain("expired");
+      expect(
+        await database
+          .select({ id: schema.participantAssistance.id })
+          .from(schema.participantAssistance),
+      ).toEqual([{ id: "current-assistance" }]);
       for (const table of [
         schema.tripMemberships,
         schema.tripRegistrations,
@@ -274,10 +303,15 @@ it.each([true, false])(
         await database.select().from(schema.pendingTicketBlobDeletions),
       ).toEqual(
         expect.arrayContaining([
-          { blobPath: "local/expired/ticket", availableAt: 0 },
+          {
+            blobPath: "local/expired/ticket",
+            availableAt: 0,
+            queuedAt: expect.any(Number),
+          },
           {
             blobPath: "local/trips/expired/logos/expired-logo-v1",
             availableAt: 0,
+            queuedAt: expect.any(Number),
           },
         ]),
       );

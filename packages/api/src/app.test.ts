@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import { getRequestListener } from "@hono/node-server";
 import { describe, expect, it, vi } from "vitest";
 import type { TravelerDetailsInput } from "./app";
 import {
@@ -8,6 +10,66 @@ import {
 import { createDatabaseProvider } from "./database";
 
 describe("API boundaries", () => {
+  it("enforces the instructions body limit on the local Node adapter", async () => {
+    const app = createApp(
+      () => undefined,
+      () => undefined,
+    );
+    const server = createServer(getRequestListener(app.fetch));
+    const port = await new Promise<number>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", () => {
+        const address = server.address();
+        if (typeof address !== "object" || !address) {
+          reject(new Error("Missing test server address"));
+          return;
+        }
+        resolve(address.port);
+      });
+    });
+    try {
+      const origin = `http://127.0.0.1:${port}`;
+      expect((await fetch(origin + "/api/health")).status).toBe(200);
+      const send = (body: string) =>
+        fetch(origin + "/api/trips/test/instructions", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body,
+        });
+      expect(
+        (await send(JSON.stringify({ version: 0, instructions: [] }))).status,
+      ).toBe(503);
+      const tooLarge = await send(
+        JSON.stringify({ notes: "x".repeat(128 * 1024) }),
+      );
+      expect(tooLarge.status).toBe(413);
+      expect(await tooLarge.json()).toEqual({
+        error: "invalid_trip_instructions",
+      });
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it.each(["imports/preview", "imports/commit", "rooms/agency-export"])(
+    "limits workbook requests before parsing %s",
+    async (route) => {
+      const app = createApp(
+        () => undefined,
+        () => undefined,
+      );
+      const response = await app.request("/api/trips/synthetic/" + route, {
+        method: "POST",
+        body: new Uint8Array(5 * 1024 * 1024 + 1),
+      });
+      expect(response.status).toBe(413);
+      expect(await response.json()).toEqual({
+        error: "import_file_size_not_allowed",
+      });
+    },
+  );
+
   it("reports liveness without leaking configuration", async () => {
     const getDatabase = vi.fn(() => undefined);
     const app = createApp(getDatabase);

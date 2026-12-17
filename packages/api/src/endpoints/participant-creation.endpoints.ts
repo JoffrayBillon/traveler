@@ -38,9 +38,17 @@ export function registerParticipantCreationEndpoints(
         services.database,
         tripId,
         body,
+        session.user.id,
       );
       if ("error" in result) {
-        const status = result.error === "invalid_companion" ? 400 : 409;
+        const status =
+          result.error === "not_found"
+            ? 404
+            : result.error === "forbidden"
+              ? 403
+              : result.error === "invalid_companion"
+                ? 400
+                : 409;
         return context.json({ error: result.error }, status);
       }
       return context.json(
@@ -79,9 +87,17 @@ export function registerParticipantCreationEndpoints(
         services.database,
         tripId,
         body,
+        session.user.id,
       );
       if ("error" in result) {
-        const status = result.error === "invalid_participant" ? 400 : 409;
+        const status =
+          result.error === "not_found"
+            ? 404
+            : result.error === "forbidden"
+              ? 403
+              : result.error === "invalid_participant"
+                ? 400
+                : 409;
         return context.json({ error: result.error }, status);
       }
       return context.json(

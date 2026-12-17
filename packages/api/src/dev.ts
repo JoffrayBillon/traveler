@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
-import { migrate } from "drizzle-orm/libsql/migrator";
 import { createApp } from "./app";
 import { type AuthServices, createAuth, createMagicLinkCapture } from "./auth";
 import { LOCAL_DEMO_ACCOUNTS, seedLocalDemoData } from "./local-dev";
 import { createLocalTicketStorage } from "./local-ticket-storage";
+import { migrateTraveler } from "./migrate-traveler";
 import * as schema from "./schema";
 
 if (process.env.VERCEL) {
@@ -21,7 +21,7 @@ const client = createClient({
   url: `file:${resolve(localDirectory, "traveler.db")}`,
 });
 const database = drizzle({ client, schema });
-await migrate(database, { migrationsFolder: "./drizzle" });
+await migrateTraveler(database, "./drizzle");
 const useDemoAccounts = process.env.TRAVELER_LOCAL_DEMO === "1";
 const seeded = useDemoAccounts && (await seedLocalDemoData(database));
 const magicLinkCapture = createMagicLinkCapture();

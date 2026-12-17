@@ -78,8 +78,17 @@ export function registerTravelerProfileEndpoints(
       tripId,
       nameValue,
       endsOnValue,
+      session.user.id,
     );
-    if (!result.ok) return context.json({ error: result.error }, 400);
+    if (!result.ok)
+      return context.json(
+        { error: result.error },
+        result.error === "not_found"
+          ? 404
+          : result.error === "forbidden"
+            ? 403
+            : 400,
+      );
     return context.json({
       status: "saved",
       name: result.name,

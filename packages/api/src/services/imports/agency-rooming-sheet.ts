@@ -1,5 +1,7 @@
 import type ExcelJS from "exceljs";
 
+export const agencyRoomSummaryHeading = "Récapitulatif des chambres";
+
 export function normalizeSheetHeader(value: string) {
   return value
     .normalize("NFD")
@@ -35,8 +37,13 @@ export function readAgencyRoomSlots(
 ) {
   const beds: { row: number; type: string; capacity: number }[] = [];
   let hasInvalidRoomType = false;
+  let reachedSummary = false;
   sheet.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
+    if (rowNumber === 1 || reachedSummary) return;
+    if (row.getCell(typeColumn).text === agencyRoomSummaryHeading) {
+      reachedSummary = true;
+      return;
+    }
     const type = normalizeSheetHeader(row.getCell(typeColumn).text);
     const capacity = roomCapacity(type);
     if (capacity) {
@@ -86,7 +93,11 @@ export function readAgencyRoomSlots(
     for (const [offset, row] of rows.entries()) {
       if (numbers[offset] !== roomNumber) corrections.push({ row, sourceRow });
     }
-    slots.push({ capacity: first.capacity, rows });
+    slots.push({
+      capacity: first.capacity,
+      type: sheet.getRow(first.row).getCell(typeColumn).text.trim(),
+      rows,
+    });
     index += first.capacity;
   }
 
@@ -98,7 +109,7 @@ export function readAgencyRoomSlots(
   return slots;
 }
 
-export type AgencyRoomSlot = { capacity: number; rows: number[] };
+export type AgencyRoomSlot = { capacity: number; type: string; rows: number[] };
 
 export function setAgencyCell(
   row: ExcelJS.Row,

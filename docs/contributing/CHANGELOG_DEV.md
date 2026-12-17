@@ -1,9 +1,134 @@
 # Technical changelog
 
+## 2026-12-17 — Rooming and directory — Address review findings
+
+- Keep clipboard feedback associated with its recipient list. Match transport totals to the exported labels and detected columns, and remove duplicate third-day markers with surrounding spaces.
+- Test status: Regression tests cover an in-flight copy after a filter change, reordered columns, equivalent transport labels and padded ski markers.
+
+## 2026-12-17 — Traveler room plan — Confirm room changes
+
+- Confirm a free-place claim or a swap proposal in a dialog before submitting it. Keep the plan open on cancellation.
+- Test status: Web tests cover keyboard dismissal, focus restoration, confirmation and the resulting requests.
+
+## 2026-12-16 — Dependencies — Refresh development types and accessibility tests
+
+- Update the Node and React type declarations and axe-core within their current minor versions.
+- Test status: `pnpm check` passed. The full dependency audit reported no advisories.
+
+## 2026-12-16 — Dependencies — Upgrade Vite to 8.3.7
+
+- Update Vite and regenerate the lockfile to remediate GHSA-p4f5-76q4-ffq7 across the workspace, including the optional Vitest peer reached through Better Auth.
+- Test status: `pnpm check` passed. The production dependency audit reported no advisories.
+
+## 2026-12-16 — Rooming — Complete agency workbook summaries
+
+- Export assigned departure groups with agency labels and summarize transport across all beds, configured rooms by type, and ski participation including the third day.
+- Test status: API suite passed. Verified the original 47-room workbook using synthetic occupants in the final room, and checked that the exported workbook can be read back for placements.
+
+## 2026-12-16 — Organizer directory — Filter ski options and copy recipients
+
+- Filter skiers by third-day inclusion and copy the filtered roster's email addresses in semicolon-separated form.
+- Test status: web suite passed, including combined filters and clipboard success and failure.
+
+## 2026-12-10 — Rooming — Explain rejected agency exports
+
+- Read the selected workbook into memory before uploading. Display separate file-read, network and validation errors. Log the export validation status and code without workbook or participant data.
+- Test status: `pnpm check` passed. The original agency template exported with a synthetic 47-room inventory. UI tests verify the uploaded file uses the read bytes and cover unreadable files, network errors, a missing worksheet and an upload-size rejection.
+
 ## 2026-12-10 — Imports — Preserve existing validated registrations
 
 - Update payment status and amounts on matched references, preserve traveler information, and show ignored activity differences alongside the changes awaiting confirmation.
 - Test status: `pnpm check` passed. Tests cover organizer edits, payment diffs, repeated snapshots, cancellations, detailed orders imported first, and the review display.
+
+## 2026-12-10 — Transport — Exercise private ticket handover
+
+- Exercise storage retry, group publication, private document delivery and the copied sign-in link using synthetic participants and storage.
+- Test status: focused API integration tests and pnpm check run locally. Mobile and organizer acceptance are pending on Preview.
+
+## 2026-12-10 — Delivery — Reject stale production migrations
+
+- Check the tested main commit immediately before the production database migration and again before publishing.
+- Test status: isolated local Git remote and workflow step ordering verified with Node tests. GitHub CI and release validation pending.
+
+## 2026-12-10 — CI — Publish dependency audit summaries
+
+- Report registry findings by severity, package and GHSA on pull requests and weekly. Report registry failures separately.
+- Test status: healthy, high-severity and unavailable output fixtures verified with Node tests. GitHub CI scheduling pending.
+
+## 2026-12-10 — API — Update Hono and its local Node adapter
+
+- Update Hono and the Node adapter independently and retain the existing request limit and response contracts.
+- Test status: focused API tests and pnpm check run locally, including HTTP requests through a loopback Node server.
+
+## 2026-12-10 — Authentication — Patch Better Auth
+
+- Update Better Auth within its current minor release. Verify that outstanding links and existing sessions retain their behavior.
+- Test status: cross-version SQLite fixture, focused authentication and ticket suites, and pnpm check run locally. Preview acceptance pending.
+
+## 2026-12-10 — API — Recheck manager rights in write transactions
+
+- Recheck authorizations during role and email updates, participant and companion creation, trip rename, import preview and commit, room management, transport and staff profile updates. Preserve the existing early checks and distinguish database failures from email conflicts.
+- Test status: focused authorization, auth and retention tests and pnpm check run locally.
+
+## 2026-12-10 — Imports — Bound multipart requests and workbook inflation
+
+- Limit workbook requests before form parsing and stream ZIP entries against a shared output budget before loading ExcelJS. Reuse the same reader for legacy, Advango and agency workbooks.
+- Test status: focused import, export, rooming and budget suites and pnpm check run locally. Agency review and a routine Advango import remain pending on Preview.
+
+## 2026-12-10 — Authentication — Attribute participant assistance
+
+- Record copied links and staff email changes, distinguish issuance from redemption, and preserve the operator context when the issuer is already authenticated at redemption. Bound assistance and staff email changes to accounts with a single trip.
+- Test status: isolated API, authentication and retention suites and pnpm check run locally. Compatibility and organizer validation on Preview are pending.
+
+## 2026-12-10 — Transport — Validate individual ticket file signatures
+
+- Match the file signature to the declared PDF, JPEG or PNG media type before storing individual tickets.
+- Test status: API, image and ticket fixtures and pnpm check run locally. Mobile Preview confirmation pending.
+
+## 2026-12-10 — Web — Add anti-framing and observe CSP
+
+- Send anti-framing on HTML routes and add a report-only content policy for Preview validation.
+- Test status: Vercel route matching and pnpm check run locally. Served headers and content-policy verification pending on Preview.
+
+## 2026-12-10 — Operations — Require explicit provisioning and production configuration
+
+- Keep historical migration records and existing managers while preventing pending bootstrap SQL from seeding an account. Reject sample credentials and require the cron secret on the Vercel production API profile.
+- Test status: isolated fresh and previously migrated databases, all environment profiles, and pnpm check run locally. Provider recovery and credential isolation attestations pending.
+
+## 2026-12-10 — Privacy — Clarify provider and rooming information
+
+- Update the French and English privacy notice to describe the agency workbook and retention of copies. Distinguish the configured functions region from the provider storage settings.
+- Test status: privacy page assertions, translation validation and pnpm check run locally. Account-specific contracts and copy-retention terms remain to be confirmed.
+
+## 2026-12-10 — Transport — Bring PDF import onto the current dev schema
+
+- Port the organizer PDF analysis and review workflow to the current branch and regenerate the additive migration after the existing transport, logos and trip changes.
+- Test status: focused PDF, ticket and organizer tests and pnpm check run locally. Agency fixture and organizer Preview validation pending.
+
+## 2026-12-10 — API — Update the Vercel Functions integration
+
+- Update the direct Functions package to remove one affected Zod path through its older OIDC dependency tree. No forced transitive resolution is used.
+- Test status: dependency audit comparison, frozen install and pnpm check run locally. The remaining production advisories require separate qualification.
+
+## 2026-12-10 — Dependencies — Pin compatible transitive fixes
+
+- Select patched cross-spawn and ws releases within the dependency ranges declared by Execa and the libSQL WebSocket adapter.
+- Test status: frozen install, dependency audit comparison and pnpm check run locally.
+
+## 2026-12-10 — Retention — Measure private deletion queue age
+
+- Record enqueue timestamps for new private deletions without inventing timestamps for existing rows. Expose a path-free SQL summary in the operations guide.
+- Test status: retention, ticket and logo retry fixtures and pnpm check run locally. Provider recovery testing remains pending.
+
+## 2026-12-10 — Dependencies — Patch Vercel CLI configuration and ExcelJS ZIP reader
+
+- Select the Vercel CLI configuration build containing fixed Zod for the OIDC versions used by Traveler and patch the ZIP reader under ExcelJS while retaining worksheet validation and waiting for workbook metadata in streaming mode.
+- Test status: frozen install, dependency audits, synthetic CLI configuration and ExcelJS streaming checks, and pnpm check run locally.
+
+## 2026-12-10 — CI — Check high-severity production advisories in pull requests
+
+- Fail the dedicated production dependency check for high or critical advisories and report registry failures separately. The complete audit remains informational.
+- Test status: high, low and registry availability fixtures exercised. Branch protection activation remains subject to dependency remediation and release approval.
 
 ## 2026-12-03 — Transport — Simplify schedule entry and itinerary display
 

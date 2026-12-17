@@ -4,6 +4,7 @@ import type { AppDatabase } from "../../auth";
 import { recordRoomAssignmentHistory } from "../../datamodel/room-assignment-history.repository";
 import { getRoomInventory } from "../../datamodel/room-inventory.repository";
 import { staleRoomRequestsForRooms } from "../../datamodel/room-request.repository";
+import { getTripWriteDenial } from "../../datamodel/trip-membership.repository";
 import * as schema from "../../schema";
 import { reconcileTrainTicketSeats } from "../tickets/train-ticket-pool";
 
@@ -36,6 +37,13 @@ export async function applyRoomAssignmentPlan(
   actorUserId: string,
 ) {
   return database.transaction(async (transaction) => {
+    const denial = await getTripWriteDenial(
+      transaction,
+      tripId,
+      actorUserId,
+      "staff",
+    );
+    if (denial) return { error: denial };
     const plan = await buildAssignmentPlan(transaction, tripId);
     if (plan.snapshot !== expectedSnapshot)
       return { error: "room_plan_changed" as const };
