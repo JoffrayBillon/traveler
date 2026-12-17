@@ -49,6 +49,7 @@ export function registerAgencyRoomingExportEndpoint(
       );
       if (!result.ok) {
         const { error, status, ...details } = result;
+        console.warn("Agency rooming export rejected.", { error, status });
         return context.json({ error, ...details }, status);
       }
       context.header(

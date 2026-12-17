@@ -16,6 +16,7 @@ import { normalizeSearchText } from "@traveler/lib/normalize-search-text";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddParticipantDialog } from "./AddParticipantDialog";
+import { CopyFilteredEmails } from "./CopyFilteredEmails";
 import { ParticipantEditorDialog } from "./ParticipantEditorDialog";
 import {
   defaultParticipantFilters,
@@ -72,6 +73,10 @@ export function ParticipantDirectory({
         (filters.role !== "all" && filters.role !== person.role) ||
         (filters.activity !== "all" &&
           filters.activity !== (person.activityProfile ?? "unset")) ||
+        (filters.skiDayThree !== "all" &&
+          (person.activityProfile !== "ski" ||
+            filters.skiDayThree !==
+              (person.skiDayThree ? "included" : "excluded"))) ||
         (filters.transport !== "all" && filters.transport !== transport) ||
         (filters.gender === "unset" && person.gender != null) ||
         (filters.signIn !== "all" &&
@@ -196,6 +201,11 @@ export function ParticipantDirectory({
     }
   }
 
+  const recipients =
+    isFiltered && !participantsQuery.isError
+      ? [...new Set(visibleParticipants.map(({ email }) => email))].join(";")
+      : "";
+
   return (
     <section
       className="grid gap-5"
@@ -226,6 +236,9 @@ export function ParticipantDirectory({
         isManager={isManager}
         onChange={setFilters}
       />
+      {recipients && (
+        <CopyFilteredEmails key={recipients} recipients={recipients} />
+      )}
       <ParticipantList
         participants={visibleParticipants}
         isLoading={participantsQuery.isPending}

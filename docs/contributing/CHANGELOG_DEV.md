@@ -1,5 +1,40 @@
 # Technical changelog
 
+## 2026-12-17 — Rooming and directory — Address review findings
+
+- Keep clipboard feedback associated with its recipient list. Match transport totals to the exported labels and detected columns, and remove duplicate third-day markers with surrounding spaces.
+- Test status: Regression tests cover an in-flight copy after a filter change, reordered columns, equivalent transport labels and padded ski markers.
+
+## 2026-12-17 — Traveler room plan — Confirm room changes
+
+- Confirm a free-place claim or a swap proposal in a dialog before submitting it. Keep the plan open on cancellation.
+- Test status: Web tests cover keyboard dismissal, focus restoration, confirmation and the resulting requests.
+
+## 2026-12-16 — Dependencies — Refresh development types and accessibility tests
+
+- Update the Node and React type declarations and axe-core within their current minor versions.
+- Test status: `pnpm check` passed. The full dependency audit reported no advisories.
+
+## 2026-12-16 — Dependencies — Upgrade Vite to 8.3.7
+
+- Update Vite and regenerate the lockfile to remediate GHSA-p4f5-76q4-ffq7 across the workspace, including the optional Vitest peer reached through Better Auth.
+- Test status: `pnpm check` passed. The production dependency audit reported no advisories.
+
+## 2026-12-16 — Rooming — Complete agency workbook summaries
+
+- Export assigned departure groups with agency labels and summarize transport across all beds, configured rooms by type, and ski participation including the third day.
+- Test status: API suite passed. Verified the original 47-room workbook using synthetic occupants in the final room, and checked that the exported workbook can be read back for placements.
+
+## 2026-12-16 — Organizer directory — Filter ski options and copy recipients
+
+- Filter skiers by third-day inclusion and copy the filtered roster's email addresses in semicolon-separated form.
+- Test status: web suite passed, including combined filters and clipboard success and failure.
+
+## 2026-12-10 — Rooming — Explain rejected agency exports
+
+- Read the selected workbook into memory before uploading. Display separate file-read, network and validation errors. Log the export validation status and code without workbook or participant data.
+- Test status: `pnpm check` passed. The original agency template exported with a synthetic 47-room inventory. UI tests verify the uploaded file uses the read bytes and cover unreadable files, network errors, a missing worksheet and an upload-size rejection.
+
 ## 2026-12-10 — Imports — Preserve existing validated registrations
 
 - Update payment status and amounts on matched references, preserve traveler information, and show ignored activity differences alongside the changes awaiting confirmation.
